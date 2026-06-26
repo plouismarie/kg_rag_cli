@@ -117,7 +117,7 @@ body{font-family:'Nunito',sans-serif;background:#f0f4f8;color:#1A1A2E;overflow-x
 .badge-ok{display:inline-flex;align-items:center;gap:.25rem;background:#e8f5e9;color:#2e7d32;border-radius:50px;font-size:.72rem;font-weight:800;padding:.2rem .7rem;border:1.5px solid #4caf50}
 
 .seg-body{background:#fff;border:2px solid var(--sky);border-top:none;border-radius:0 0 16px 16px;max-height:0;overflow:hidden;transition:max-height .5s ease,padding .3s}
-.seg-body.open{max-height:700px;padding:1.4rem}
+.seg-body.open{max-height:1100px;padding:1.4rem}
 .seg-body.warn-border{border-color:var(--coral)}
 .seg-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
 .info-blk{background:#f8fafc;border-radius:12px;padding:.9rem 1rem}
@@ -243,10 +243,10 @@ footer p{opacity:.5;font-size:.85rem;margin-top:1.2rem}
           <div class="rn-date">8 juil</div>
         </div>
 
-        <div class="route-leg"><div class="leg-line warn"></div><div class="leg-icon">🚂</div></div>
+        <div class="route-leg"><div class="leg-line"></div><div class="leg-icon">🚂</div></div>
 
         <div class="route-node">
-          <div class="rn-dot warn">⚠️</div>
+          <div class="rn-dot ok">🌊</div>
           <div class="rn-code">Sète</div>
           <div class="rn-date">12 juil</div>
         </div>
@@ -303,7 +303,7 @@ footer p{opacity:.5;font-size:.85rem;margin-top:1.2rem}
     </div>
 
     <p style="text-align:center;font-size:.8rem;color:#aaa;margin-top:1rem">
-      ⚠️ = billet non encore acheté &nbsp;|&nbsp; Faites défiler pour voir chaque segment
+      ✓ Tous les billets sont réservés &nbsp;|&nbsp; Faites défiler pour voir chaque segment
     </p>
   </div>
 </section>
@@ -353,36 +353,45 @@ footer p{opacity:.5;font-size:.85rem;margin-top:1.2rem}
       </div>
     </div>
 
-    <!-- ② Paris → Sète · Train -->
+    <!-- ② Paris → Sète · Train TGV INOUI 12337 (confirmé · U6LETL) -->
     <div class="seg-item fade-left" style="transition-delay:.1s">
-      <div class="seg-dot warn">🚂</div>
+      <div class="seg-dot ok">🚂</div>
       <div class="seg-head" onclick="toggleSeg(this)">
         <div class="seg-head-left">
           <div class="seg-ico">🚂</div>
           <div>
-            <div class="seg-date warn-date">12 Juillet 2026</div>
-            <div class="seg-title">Paris → Sète <span class="badge-todo">⚠️ À acheter</span></div>
-            <div class="seg-sub">Train direct · TGV / Intercités</div>
+            <div class="seg-date">12 Juillet 2026 · 14h42</div>
+            <div class="seg-title">Paris → Sète <span class="badge-ok">✓ U6LETL</span></div>
+            <div class="seg-sub">TGV INOUI 12337 · Direct · 6 passagers</div>
           </div>
         </div>
         <div class="seg-toggle">+</div>
       </div>
-      <div class="seg-body warn-border">
+      <div class="seg-body">
         <div class="seg-grid">
           <img src="./images/tr-train.jpg" alt="Train vers Sète" class="seg-img" onerror="this.style.display='none'">
-          <div class="warn-banner">⚠️ <span>Le billet de train Paris → Sète n'a pas encore été acheté. À réserver dès que possible sur <a href="https://www.sncf-connect.com" target="_blank">sncf-connect.com</a></span></div>
-          <div class="info-blk">
-            <h4 class="warn-h">🚉 Trajet</h4>
-            <p>Paris (Gare de Lyon)<br>→ Sète<br>Train direct</p>
+          <div class="route-display">
+            <div class="r-city"><div class="r-code">PARIS</div><div class="r-name">Gare de Lyon</div><div class="r-time">14h42</div></div>
+            <div class="r-arrow">🚂</div>
+            <div class="r-city"><div class="r-code">SÈTE</div><div class="r-name">Hérault · Méditerranée</div></div>
           </div>
           <div class="info-blk">
-            <h4 class="warn-h">👥 Passagers</h4>
-            <p>Sonia, Audrey<br>+ Gwladys, Orlann<br>Warren, Rubenn</p>
+            <h4>🚂 Train</h4>
+            <p><span class="airline-badge">🚄 TGV INOUI</span><br>N° 12337 · Direct<br>Tarif Avantage<br>Départ 12 juil · 14h42</p>
+          </div>
+          <div class="info-blk">
+            <h4>🎫 Réservation</h4>
+            <p>Référence : <strong>U6LETL</strong><br>Prix total : 473,60 €<br>6 passagers<br>Police : VSCFRA404441220</p>
           </div>
           <div class="info-blk full">
-            <h4 class="warn-h">ℹ️ Note</h4>
-            <p>Pascal rejoint directement à Sète le 19 juillet après son séminaire près de Perpignan. Il n'est pas sur ce trajet.</p>
+            <h4>👥 Passagers (6)</h4>
+            <p>Sonia · Audrey · Gwladys Louis-Marie<br>Orlann, Warren &amp; Rubenn Louis-Marie</p>
           </div>
+          <div class="info-blk full">
+            <h4>🧍 Train de Pascal (trajet individuel)</h4>
+            <p>Paris Gare de Lyon → Perpignan<br>Vendredi 10 juil · 06h42 → 11h57 (direct · 5h15)<br>TGV INOUI 12331 · Voiture 5, place 546 (couloir, haut)<br>Tarif Standard Seconde</p>
+          </div>
+          <div class="note-banner">ℹ️ <span>Pascal voyage séparément jusqu'à Perpignan (séminaire) puis rejoint la famille à Sète le 19 juillet.</span></div>
         </div>
       </div>
     </div>
