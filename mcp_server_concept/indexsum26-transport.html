@@ -117,7 +117,7 @@ body{font-family:'Nunito',sans-serif;background:#f0f4f8;color:#1A1A2E;overflow-x
 .badge-ok{display:inline-flex;align-items:center;gap:.25rem;background:#e8f5e9;color:#2e7d32;border-radius:50px;font-size:.72rem;font-weight:800;padding:.2rem .7rem;border:1.5px solid #4caf50}
 
 .seg-body{background:#fff;border:2px solid var(--sky);border-top:none;border-radius:0 0 16px 16px;max-height:0;overflow:hidden;transition:max-height .5s ease,padding .3s}
-.seg-body.open{max-height:1100px;padding:1.4rem}
+.seg-body.open{max-height:2400px;padding:1.4rem}
 .seg-body.warn-border{border-color:var(--coral)}
 .seg-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
 .info-blk{background:#f8fafc;border-radius:12px;padding:.9rem 1rem}
@@ -342,13 +342,24 @@ footer p{opacity:.5;font-size:.85rem;margin-top:1.2rem}
           </div>
           <div class="info-blk">
             <h4>✈️ Vol</h4>
-            <p><span class="airline-badge">🐝 French Bee</span><br>BF711 · Classe ESMART<br>Durée : 10h50<br>Siège : 19C · 1 bagage</p>
+            <p><span class="airline-badge">🐝 French Bee</span><br>BF711 · Classe ESMART<br>Durée : 10h50<br>1 bagage / passager</p>
           </div>
           <div class="info-blk">
             <h4>📅 Horaires</h4>
             <p>Départ : 7 juil · 20h30<br>Arrivée : 8 juil · 16h20<br>Dernier check-in : 19h00</p>
           </div>
+          <table class="pax-table">
+            <thead><tr><th>Passager</th><th>Siège</th></tr></thead>
+            <tbody>
+              <tr><td>Pascal Louismarie</td><td>19J</td></tr>
+              <tr><td>Gwladys Louis-Marie</td><td>19B</td></tr>
+              <tr><td>Orlann Louis-Marie</td><td>19C</td></tr>
+              <tr><td>Warren Louis-Marie</td><td>19H</td></tr>
+              <tr><td>Rubenn Louis-Marie</td><td>19K</td></tr>
+            </tbody>
+          </table>
           <div class="note-banner">ℹ️ <span>Départ de San Francisco, arrivée à Paris Orly le lendemain matin</span></div>
+          <div class="note-banner">🚗 <span>Transfert aéroport → domicile assuré par un cousin de Sonia (voiture). Hébergement chez Sonia (maman de Gwladys) — 17 rue du Texel, Paris Montparnasse</span></div>
         </div>
       </div>
     </div>
@@ -389,9 +400,13 @@ footer p{opacity:.5;font-size:.85rem;margin-top:1.2rem}
           </div>
           <div class="info-blk full">
             <h4>🧍 Train de Pascal (trajet individuel)</h4>
-            <p>Paris Gare de Lyon → Perpignan<br>Vendredi 10 juil · 06h42 → 11h57 (direct · 5h15)<br>TGV INOUI 12331 · Voiture 5, place 546 (couloir, haut)<br>Tarif Standard Seconde</p>
+            <p>Paris Gare de Lyon → Perpignan<br>Vendredi 10 juil · 06h42 → 11h57 (direct · 5h15)<br>TGV INOUI 12331 · Voiture 5, place 546 (couloir, haut)<br>Tarif Standard Seconde · 150 €</p>
           </div>
-          <div class="note-banner">ℹ️ <span>Pascal voyage séparément jusqu'à Perpignan (séminaire) puis rejoint la famille à Sète le 19 juillet.</span></div>
+          <div class="info-blk full">
+            <h4>🚗 Voiture de location (Pascal)</h4>
+            <p><span class="airline-badge">🚗 Enterprise</span><br>Réf. : <strong>2111427909</strong><br>Retrait : Gare de Perpignan (30 Bis Av. Général de Gaulle) · dim. 19 juil · 16h30<br>Restitution : Aéroport de Bordeaux-Mérignac · lun. 27 juil · 16h30<br>Pascal conduit Perpignan → Sète le 19 juil pour rejoindre la famille</p>
+          </div>
+          <div class="note-banner">ℹ️ <span>Pascal séjourne au Mas Vilalte (sud de Perpignan) du 10 au 19 juillet, puis rejoint Perpignan en taxi le 19 pour récupérer sa voiture de location. Emmanuelle, elle, conduit depuis chez elle vers le sud, seule, le 12 juillet.</span></div>
         </div>
       </div>
     </div>
@@ -415,7 +430,7 @@ footer p{opacity:.5;font-size:.85rem;margin-top:1.2rem}
           <img src="./images/tr-car.jpg" alt="Route sud de France" class="seg-img" onerror="this.style.display='none'">
           <div class="info-blk">
             <h4>🚗 Trajet</h4>
-            <p>Sète → Carcassonne<br>Voiture de location<br>~100 km · ~1h15</p>
+            <p>Sète → Carcassonne<br>2 voitures : celle d'Emmanuelle + la location de Pascal<br>~100 km · ~1h15</p>
           </div>
           <div class="info-blk">
             <h4>🏰 Arrivée</h4>
@@ -444,13 +459,15 @@ footer p{opacity:.5;font-size:.85rem;margin-top:1.2rem}
         <div class="seg-grid">
           <div class="info-blk">
             <h4>🚗 Trajet</h4>
-            <p>Carcassonne → Bordeaux<br>Voiture de location<br>~250 km · ~2h30</p>
+            <p>Carcassonne → Bordeaux<br>Mêmes voitures &amp; conducteurs<br>~250 km · ~2h30</p>
           </div>
           <div class="info-blk">
             <h4>🍷 Arrivée</h4>
             <p>33 Rue Boris Vian<br>Bordeaux<br>Check-in dès 16h00</p>
           </div>
           <div class="note-banner">🧳 <span>Check-out de Carcassonne à 10h00 · Départ vers Bordeaux dans la matinée</span></div>
+          <div class="note-banner">🔑 <span>Pascal restitue sa voiture de location à l'aéroport de Bordeaux le 27 juil · 16h30</span></div>
+          <div class="note-banner">👋 <span>Après Bordeaux : Emmanuelle rentre chez elle · Sonia &amp; Audrey reprennent le train pour Paris · la famille (5) prend l'avion pour la Grèce</span></div>
         </div>
       </div>
     </div>
@@ -486,14 +503,15 @@ footer p{opacity:.5;font-size:.85rem;margin-top:1.2rem}
             <p>Référence : <strong>7I2OGK</strong><br>Classe : Q</p>
           </div>
           <div class="note-banner">👥 <span>Pascal, Gwladys, Orlann, Warren et Rubenn — 5 passagers</span></div>
+          <div class="note-banner">🚕 <span>À Athènes : pas de location de voiture — Uber / Lyft / taxi pour les trajets aéroport ↔ hôtel (tourisme local)</span></div>
           <table class="pax-table">
-            <thead><tr><th>Passager</th><th>Billet</th></tr></thead>
+            <thead><tr><th>Passager</th><th>Billet</th><th>Siège</th></tr></thead>
             <tbody>
-              <tr><td>Pascal Louismarie</td><td>390-2482476416</td></tr>
-              <tr><td>Gwladys Louis-Marie</td><td>390-2482476414</td></tr>
-              <tr><td>Orlann Louis-Marie</td><td>390-2482476415</td></tr>
-              <tr><td>Warren Louis-Marie</td><td>390-2482476418</td></tr>
-              <tr><td>Rubenn Louis-Marie</td><td>390-2482476417</td></tr>
+              <tr><td>Pascal Louismarie</td><td>390-2482476416</td><td>18E</td></tr>
+              <tr><td>Gwladys Louis-Marie</td><td>390-2482476414</td><td>18C</td></tr>
+              <tr><td>Orlann Louis-Marie</td><td>390-2482476415</td><td>18B</td></tr>
+              <tr><td>Warren Louis-Marie</td><td>390-2482476418</td><td>18A</td></tr>
+              <tr><td>Rubenn Louis-Marie</td><td>390-2482476417</td><td>18D</td></tr>
             </tbody>
           </table>
         </div>
@@ -529,14 +547,18 @@ footer p{opacity:.5;font-size:.85rem;margin-top:1.2rem}
             <h4>🎫 Réservation</h4>
             <p>Référence : <strong>72D9VH</strong><br>Samedi 1er août 2026<br>600 miles / passager</p>
           </div>
+          <div class="info-blk full">
+            <h4>🚗 Location voiture (Crète)</h4>
+            <p><span class="airline-badge">🚗 AVIS</span><br>Conf. : <strong>09327514USO</strong> · SUV Standard (manuelle)<br>Retrait &amp; restitution : Aéroport d'Héraklion<br>1er août → 8 août · 7 jours · 1 255,32 $</p>
+          </div>
           <table class="pax-table">
-            <thead><tr><th>Passager</th><th>Billet</th></tr></thead>
+            <thead><tr><th>Passager</th><th>Billet</th><th>Siège</th></tr></thead>
             <tbody>
-              <tr><td>Pascal Louismarie</td><td>390-2482175982</td></tr>
-              <tr><td>Gwladys Louis-Marie</td><td>390-2482175980</td></tr>
-              <tr><td>Orlann Louis-Marie</td><td>390-2482175981</td></tr>
-              <tr><td>Warren Louis-Marie</td><td>390-2482175984</td></tr>
-              <tr><td>Rubenn Louis-Marie</td><td>390-2482175983</td></tr>
+              <tr><td>Pascal Louismarie</td><td>390-2482175982</td><td>21B</td></tr>
+              <tr><td>Gwladys Louis-Marie</td><td>390-2482175980</td><td>20B</td></tr>
+              <tr><td>Orlann Louis-Marie</td><td>390-2482175981</td><td>20C</td></tr>
+              <tr><td>Warren Louis-Marie</td><td>390-2482175984</td><td>20A</td></tr>
+              <tr><td>Rubenn Louis-Marie</td><td>390-2482175983</td><td>21C</td></tr>
             </tbody>
           </table>
         </div>
@@ -575,7 +597,19 @@ footer p{opacity:.5;font-size:.85rem;margin-top:1.2rem}
             <p><span class="airline-badge">🟡 Sky Express</span><br>GQ900 · ATH → CDG<br>10h40 → 13h15 · 3h35<br>Économie</p>
           </div>
           <div class="note-banner">⏱️ <span>Correspondance à Athènes : <strong>1h10</strong> entre les deux vols</span></div>
+          <div class="note-banner">💺 <span>Mêmes sièges sur les deux vols (CRE → ATH et ATH → CDG)</span></div>
+          <table class="pax-table">
+            <thead><tr><th>Passager</th><th>Siège</th></tr></thead>
+            <tbody>
+              <tr><td>Warren Louis-Marie</td><td>15A</td></tr>
+              <tr><td>Rubenn Louis-Marie</td><td>15B</td></tr>
+              <tr><td>Pascal Louismarie</td><td>15C</td></tr>
+              <tr><td>Orlann Louis-Marie</td><td>16A</td></tr>
+              <tr><td>Gwladys Louis-Marie</td><td>16B</td></tr>
+            </tbody>
+          </table>
           <div class="warn-banner">🚌 <span><strong>Transfert inter-aéroports à prévoir</strong> : Sky Express arrive à CDG (Charles de Gaulle), mais le vol French Bee du lendemain repart d'<strong>ORY (Orly)</strong> — environ 1h de transfert (RER B + Orlyval ou taxi)</span></div>
+          <div class="note-banner">🚕 <span>À Paris : aucune voiture réservée — Uber / Lyft / taxi</span></div>
         </div>
       </div>
     </div>
@@ -603,12 +637,22 @@ footer p{opacity:.5;font-size:.85rem;margin-top:1.2rem}
           </div>
           <div class="info-blk">
             <h4>✈️ Vol</h4>
-            <p><span class="airline-badge">🐝 French Bee</span><br>BF710 · Classe ESMART<br>Durée : 11h20<br>Siège : 18G · 1 bagage</p>
+            <p><span class="airline-badge">🐝 French Bee</span><br>BF710 · Classe ESMART<br>Durée : 11h20<br>1 bagage / passager</p>
           </div>
           <div class="info-blk">
             <h4>📅 Horaires</h4>
             <p>Départ : 9 août · 18h30<br>Arrivée : 9 août · 20h50<br>Dernier check-in : 17h00</p>
           </div>
+          <table class="pax-table">
+            <thead><tr><th>Passager</th><th>Siège</th></tr></thead>
+            <tbody>
+              <tr><td>Pascal Louismarie</td><td>18F</td></tr>
+              <tr><td>Gwladys Louis-Marie</td><td>18J</td></tr>
+              <tr><td>Orlann Louis-Marie</td><td>18G</td></tr>
+              <tr><td>Warren Louis-Marie</td><td>18H</td></tr>
+              <tr><td>Rubenn Louis-Marie</td><td>18K</td></tr>
+            </tbody>
+          </table>
           <div class="note-banner">🏠 <span>Retour à San Francisco le même jour grâce au décalage horaire !</span></div>
         </div>
       </div>
