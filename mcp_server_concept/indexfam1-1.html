@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Cache-cache couac !</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Un petit dessin animé en famille : un pianiste bruyant, quatre ninjas et un gros câlin.">
+<meta name="claude:search" content="Dessin animé familial en français, deux minutes : un petit garçon joue du piano trop fort pendant que sa famille joue au mahjong, ils se cachent comme des ninjas, puis gros câlin. Lecteur vidéo avec moments à revoir en images. French family cartoon, version 1.5 of Hide and squeak.">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="Cache-cache couac !"><meta property="og:type" content="video.other"><meta property="og:description" content="Un pianiste bruyant, quatre ninjas et un gros câlin.">
+<meta property="og:url" content="https://plouismarie.github.io/kg_rag_cli/mcp_server_concept/indexfam1-1.html"><meta property="og:image" content="https://plouismarie.github.io/kg_rag_cli/mcp_server_concept/fam1/partage.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎹</text></svg>">
+<style>
+@font-face{font-family:Bangers;src:url(fam1/Bangers-Regular.ttf);font-display:swap}@font-face{font-family:Comic;src:url(fam1/ComicNeue-Bold.ttf);font-display:swap}
+:root{color-scheme:light;--encre:#24123f;--jaune:#ffd23f;--rose:#ef5b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--jaune);color:var(--encre);font:700 18px/1.5 Comic,"Comic Sans MS",sans-serif}
+main{max-width:1120px;margin:auto;padding:clamp(18px,3vw,36px) max(4vw,16px) 48px}
+h1{font:400 clamp(42px,8vw,84px)/1 Bangers,Impact,sans-serif;letter-spacing:.02em;margin:0;color:#fff;-webkit-text-stroke:.16em var(--encre);paint-order:stroke fill;transform:rotate(-1.5deg);transform-origin:left}
+h2{font:400 30px/1.1 Bangers,Impact,sans-serif;letter-spacing:.02em;margin:32px 0 12px}
+p{margin:12px 0 18px;max-width:60ch}
+.film{position:relative;border:5px solid var(--encre);border-radius:18px;overflow:hidden;background:var(--encre)}
+video{display:block;width:100%;aspect-ratio:16/9}
+button{font:inherit;color:inherit;cursor:pointer}
+.go{position:absolute;inset:0;width:100%;border:0;background:none;display:grid;place-items:center}
+.go[hidden]{display:none}
+.go span{display:grid;place-items:center;width:clamp(76px,13vw,128px);aspect-ratio:1;border-radius:50%;background:var(--rose);border:5px solid var(--encre)}
+.go:hover span{background:#ff7a87}
+.go svg{width:46%;margin-left:8%}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:720px){.g{grid-template-columns:1fr 1fr}}
+.g button{padding:0;border:4px solid var(--encre);border-radius:14px;overflow:hidden;background:#fff;text-align:left}
+.g img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.g span{display:block;padding:8px 12px 9px;line-height:1.2}
+.g button:hover,.g [aria-current=true]{background:var(--rose)}
+.share{margin-top:28px;min-height:50px;padding:10px 22px;border:4px solid var(--encre);border-radius:14px;background:#fff}
+.share:hover{background:var(--rose)}
+small{display:block;margin-top:26px;font-size:16px}
+:focus-visible{outline:4px solid #12857e;outline-offset:3px}
+</style></head><body><main>
+<h1>Cache-cache couac !</h1>
+<p>Un pianiste (très) bruyant, quatre ninjas et un gros câlin. Deux minutes, avec le son.</p>
+<div class="film"><video id="v" playsinline preload="metadata" poster="fam1/affiche.jpg" src="fam1/film.mp4"><track kind="subtitles" srclang="fr" label="Français" src="fam1/sous-titres.vtt"></video>
+<button class="go" id="go" type="button" aria-label="Lancer le film"><span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1l8 5-8 5z" fill="#fff" stroke="#24123f" stroke-width="1.2" stroke-linejoin="round"/></svg></span></button></div>
+<h2>Revoir un moment</h2>
+<div class="g" id="g"><button type="button" data-t="0.00"><img src="fam1/img/1.jpg" alt="" loading="lazy" width="400" height="225"><span>Le concert</span></button><button type="button" data-t="27.67"><img src="fam1/img/2.jpg" alt="" loading="lazy" width="400" height="225"><span>Le complot</span></button><button type="button" data-t="31.88"><img src="fam1/img/3.jpg" alt="" loading="lazy" width="400" height="225"><span>Presque grillés</span></button><button type="button" data-t="39.08"><img src="fam1/img/4.jpg" alt="" loading="lazy" width="400" height="225"><span>Trois, deux, un…</span></button><button type="button" data-t="54.63"><img src="fam1/img/5.jpg" alt="" loading="lazy" width="400" height="225"><span>Où sont-ils ?</span></button><button type="button" data-t="81.08"><img src="fam1/img/6.jpg" alt="" loading="lazy" width="400" height="225"><span>Tout seul</span></button><button type="button" data-t="88.29"><img src="fam1/img/7.jpg" alt="" loading="lazy" width="400" height="225"><span>Pouf !</span></button><button type="button" data-t="112.54"><img src="fam1/img/8.jpg" alt="" loading="lazy" width="400" height="225"><span>Le câlin</span></button></div>
+<button class="share" id="s" type="button">Partager le film</button>
+<small>Toute ressemblance avec une famille existante est parfaitement volontaire.</small>
+</main><script>
+const v=document.getElementById('v'),go=document.getElementById('go'),s=document.getElementById('s'),B=[...document.querySelectorAll('#g button')];
+const play=()=>{v.controls=true;go.hidden=true;v.play().catch(()=>{})};go.onclick=play;v.onplay=()=>{go.hidden=true;v.controls=true};
+B.forEach(b=>b.onclick=()=>{v.currentTime=+b.dataset.t+.05;v.scrollIntoView({block:'center',behavior:'smooth'});play()});
+const mark=()=>{let k=-1;if(v.currentTime>0)B.forEach((b,i)=>{if(+b.dataset.t<=v.currentTime)k=i});B.forEach((b,i)=>b.setAttribute('aria-current',i===k))};v.ontimeupdate=v.onseeked=mark;
+s.onclick=async()=>{const d={title:document.title,url:location.href.split('#')[0]};try{if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(d.url);s.textContent='Lien copié !';setTimeout(()=>s.textContent='Partager le film',2500)}}catch(e){}};
+</script></body></html>
