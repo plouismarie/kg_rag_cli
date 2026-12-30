@@ -1,0 +1,45 @@
+@font-face{font-family:Bangers;src:url(Bangers-Regular.ttf);font-display:swap}@font-face{font-family:Comic;src:url(ComicNeue-Bold.ttf);font-display:swap}@font-face{font-family:Baloo;src:url(Baloo2-hi.ttf);font-weight:400 700;font-display:swap;unicode-range:U+0900-097F,U+200C-200D,U+25CC}@font-face{font-family:Baloo;src:url(KuaiLe-zh.ttf);font-weight:400 700;font-display:swap;unicode-range:U+2018-201D,U+2026,U+3000-303F,U+4E00-9FFF,U+FF00-FFEF}
+:root{color-scheme:light;--ink:#24123f;--pink:#f9b8a2;--sun:#ffd23f;--rose:#ef5b6b;--teal:#12857e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pink);color:var(--ink);font:700 18px/1.5 Baloo,Comic,"Comic Sans MS",sans-serif;overflow-x:clip}
+.in{max-width:1120px;margin:auto;padding-inline:max(4vw,16px)}
+h1,h2,h3,.hi{font-family:Baloo,Bangers,Impact,sans-serif;font-weight:400;letter-spacing:.02em;line-height:1.1;margin:0;text-wrap:balance}
+:lang(zh) h1{letter-spacing:.06em}
+:lang(hi) h1,:lang(hi) h2,:lang(hi) h3{letter-spacing:0;line-height:1.35}
+h1{font-size:clamp(38px,7vw,72px);color:#fff;-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}
+h2{font-size:clamp(25px,3.6vw,32px)}p{margin:0;max-width:60ch}
+button,a{font:inherit;color:inherit}button{cursor:pointer}img{display:block;width:100%;height:auto}
+:focus-visible{outline:4px solid var(--teal);outline-offset:3px}
+/* speech bubbles: everyone says hello, tap the one you understand */
+.hey{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 12px;margin:0;padding:0}
+.hey button{position:relative;min-height:58px;padding:7px 17px 8px;border:4px solid var(--ink);border-radius:24px;background:#fff;text-align:center;line-height:1.15;transition:transform .15s}
+.hey button::after{content:"";position:absolute;left:calc(50% - 5px);bottom:-13px;width:18px;height:14px;background:inherit;border:solid var(--ink);border-width:0 4px 4px 0;clip-path:polygon(0 0,100% 0,100% 100%);transform:skewX(24deg)}
+.hey .hi{display:block;font-size:25px}.hey small{display:block;font-size:15px}
+.hey button:nth-child(odd){transform:rotate(-2deg)}.hey button:nth-child(even){transform:rotate(1.5deg)}
+.hey button:hover{background:#fff0c2}.hey [aria-pressed=true]{background:var(--sun);transform:scale(1.1)!important;z-index:1}
+/* home */
+.top{padding-top:clamp(22px,4vw,44px);text-align:center}.top p{margin:10px auto 0}.top h2{margin:26px 0 16px}
+.fam{width:min(860px,112%);margin:14px 50% 0;transform:translateX(-50%)}
+.films{background:var(--teal);border-top:6px solid var(--ink);padding-block:clamp(26px,4vw,48px)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,3vw,32px)}@media(max-width:720px){.g2{grid-template-columns:minmax(0,1fr)}}
+.film{display:flex;flex-direction:column;text-decoration:none;background:#fff;border:5px solid var(--ink);border-radius:20px;overflow:hidden;transition:transform .15s}.film:hover{transform:translateY(-4px)}
+.film img{aspect-ratio:16/9;object-fit:cover;border-bottom:5px solid var(--ink)}.film div{display:flex;flex-direction:column;gap:6px;padding:16px 20px 20px;flex:1}.film h3{font-size:34px}
+.go2{margin-top:auto;align-self:flex-start;padding:9px 22px;border:4px solid var(--ink);border-radius:14px;background:var(--rose);color:#fff;font-size:20px}.film p{margin-bottom:10px}
+.foot{padding-block:22px 34px;text-align:center}.foot p{margin:auto}
+/* one episode */
+.one{padding-block:clamp(16px,3vw,30px) 44px}.back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:8px}
+.one h1{transform:rotate(-1.5deg);transform-origin:left}.one>p{margin:12px 0 16px}.one h2{margin:32px 0 14px}
+.box{position:relative;border:5px solid var(--ink);border-radius:18px;overflow:hidden;background:var(--ink)}video{display:block;width:100%;aspect-ratio:16/9}
+video::cue{background:rgba(36,18,63,.82);color:#fff;font-family:Baloo,Comic,sans-serif}
+.go{position:absolute;inset:0;width:100%;border:0;background:none;display:grid;place-items:center}.go[hidden]{display:none}
+.go span{display:grid;place-items:center;width:clamp(76px,13vw,128px);aspect-ratio:1;border-radius:50%;background:var(--rose);border:5px solid var(--ink)}.go:hover span{background:#ff7a87}.go svg{width:46%;margin-left:8%}
+.row{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px}
+.b{display:inline-flex;align-items:center;min-height:50px;padding:9px 20px;border:4px solid var(--ink);border-radius:14px;background:#fff;text-decoration:none;text-align:left}.b:hover{background:#fff0c2}
+.ask{margin-top:26px;padding:18px clamp(12px,2.5vw,26px) 30px;border:5px solid var(--ink);border-radius:20px;background:#ffd9c9;text-align:center}.ask h2{margin:0 0 16px}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}@media(max-width:720px){.g{grid-template-columns:1fr 1fr}}
+.g button{display:flex;flex-direction:column;padding:0;border:4px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff;text-align:left}.g img{aspect-ratio:16/9;object-fit:cover}.g span{padding:8px 12px 9px;line-height:1.25}.g button:hover{background:#fff0c2}.g [aria-current=true]{background:var(--sun)}
+.one .joke{margin-top:26px;font-size:16px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* phones: upright = film from edge to edge; sideways = the whole film fits on the screen */
+@media(max-width:600px) and (orientation:portrait){.one{padding-top:8px}.one h1{font-size:34px}.one>p{margin:8px 0 12px}.box{margin-inline:calc(-1*max(4vw,16px));border-width:5px 0;border-radius:0}.one .row .b{flex:1 1 auto;justify-content:center;text-align:center}}
+@media(orientation:landscape) and (max-height:520px){.box{width:fit-content;max-width:100%;margin-inline:auto}video{width:auto;max-width:100%;height:calc(100vh - 18px);height:calc(100dvh - 18px)}}
