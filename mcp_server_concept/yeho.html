@@ -12,11 +12,31 @@ body { display:flex; flex-direction:column; align-items:center; justify-content:
 canvas { background:#000; image-rendering:pixelated; outline:none; }
 p { margin:0; padding:0 12px; text-align:center; }
 a { color:inherit; } b { color:#efece4; font-weight:600; }
+.side, #tools { display:none; }
+body.touch { display:grid; gap:0; height:100dvh; align-items:center; justify-items:center; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  grid-template:"screen screen" 1fr "tools tools" 44px "left right" 124px / 1fr 1fr; }
+.touch #help { display:none; } .touch canvas { grid-area:screen; touch-action:none; }
+.touch .side { display:flex; gap:10px; } #left { grid-area:left; } #right { grid-area:right; }
+.touch #tools { display:flex; gap:10px; grid-area:tools; }
+button { font:600 15px/1 "Avenir Next",Avenir,"Helvetica Neue",sans-serif; color:#efece4; background:#1d1d22; border:1px solid #45454d; padding:0; touch-action:none; -webkit-tap-highlight-color:transparent; }
+.side button { width:72px; height:84px; border-radius:14px; } .side button svg { width:26px; fill:currentColor; pointer-events:none; }
+#right button { width:104px; height:104px; border-radius:50%; background:#b3261e; border-color:#ea5a4f; font-size:18px; }
+#tools button { width:88px; height:36px; border-radius:18px; font-size:13px; }
+button.on { background:#efece4 !important; color:#111; }
+[data-k=one], [data-k=two], [data-mode=select] [data-k=left], [data-mode=select] [data-k=right] { display:none; }
+[data-mode=select] [data-k=one], [data-mode=select] [data-k=two] { display:block; }
+@media (orientation:landscape) { body.touch { grid-template:"left screen tools" 60px "left screen right" 1fr / 1fr auto 1fr; } }
 </style>
 </head>
 <body>
 <canvas id="screen" width="192" height="222" tabindex="0" aria-label="Astro Wars game screen"></canvas>
 <p id="help"><b>← →</b> move or choose bunker · <b>Space</b> launch and fire · <b>P</b> pause · <b>M</b> sound<span id="shelf" hidden> · <a href="/">Back to the shelf</a></span></p>
+<div class="side" id="left">
+  <button data-k="left" tabindex="-1" aria-label="Left"><svg viewBox="0 0 10 10"><path d="M8 0v10L1 5z"/></svg></button><button data-k="right" tabindex="-1" aria-label="Right"><svg viewBox="0 0 10 10"><path d="M2 0v10l7-5z"/></svg></button>
+  <button data-k="one" tabindex="-1">1 AMA</button><button data-k="two" tabindex="-1">2 PRO</button>
+</div>
+<div class="side" id="right"><button data-k="fire" tabindex="-1">FIRE</button></div>
+<div id="tools"><button id="pause" tabindex="-1">Pause</button><button id="mute" tabindex="-1">Sound off</button></div>
 <script>
 "use strict";
 /* A from-scratch remake: no ROM, no emulator. Sprites, tune and code are new.
@@ -125,9 +145,9 @@ const put = (img, x, y) => cx.drawImage(img, Math.round(x - img.width / 2), Math
 
 // ------------------------------------------------------------------- sound
 const Snd = {
-  ctx: null, muted: false, live: new Set(), loops: {},
+  ctx: null, muted: false, live: new Set(), tuneEnd: 0, rom: null,
   start() {
-    if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== "running") this.ctx.resume(); return; }
     const A = window.AudioContext; if (!A) return;
     const a = this.ctx = new A();
     this.out = a.createGain(); this.out.gain.value = this.muted ? 0 : .5; this.out.connect(a.destination);
@@ -155,7 +175,7 @@ const Snd = {
     const g = this.ctx.createGain(); g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + len);
     f.connect(g).connect(this.out); s.start(at); s.stop(at + len); this.live.add(s); s.onended = () => this.live.delete(s);
   },
-  hush() { this.live.forEach(s => { try { s.stop(); } catch {} }); this.live.clear(); },
+  hush() { this.live.forEach(s => { try { s.stop(); } catch {} }); this.live.clear(); this.tuneEnd = 0; },
   alert() { this.tone([[0, 530]], 4.2, .07); const w = []; for (let i = 0; i < 16; i++) w.push([i / 16, i % 2 ? 1000 : 760]); this.tone(w, 1, .08, false, 4.3); },
   arrive() { this.tone([[0, 110], [3, 28]], 3.2, .2, true); },
   siren() { const w = []; for (let i = 0; i < 20; i++) w.push([i * .06, i < 14 ? (i % 2 ? 660 : 640) : (i % 2 ? 840 : 815)]); this.tone(w, 1.2, .022); },
@@ -169,13 +189,23 @@ const Snd = {
   engines() { this.noise(1100, 1000, 3.4, .55, 2); },
   away() { this.tone([[0, 300], [2, 1300]], 2, .1, true); this.tone([[0, 900], [2, 3900]], 2, .04, true); },
   notes(list, beat, vol, delay = 0) { let t = delay; for (const [n, len] of list) { if (n) this.tone([[0, 440 * Math.pow(2, (n - 69) / 12)]], len * beat * .94, vol, false, t); t += len * beat; } return t; },
-  win() { this.notes([[67,1],[72,1],[76,1],[79,2],[76,1],[79,4],[0,1],[77,1],[79,1],[81,1],[83,2],[84,6]], .13, .1); this.notes([[48,3],[52,3],[55,4],[0,1],[53,3],[55,2],[60,6]], .13, .09); },
-  lose() { this.notes([[72,2],[71,1],[69,1],[67,2],[63,2],[62,2],[60,5]], .16, .1); this.notes([[48,4],[44,4],[43,2],[36,5]], .16, .1); },
+  // On the local shelf the server reads the original tunes from your own cartridge file.
+  cart(name) { let t = 0; for (const [hi, lo, frames] of this.rom[name]) { const len = frames / RATE; if (lo) { this.tone([[0, lo]], len * .94, .1, false, t); this.tone([[0, hi]], len * .94, .045, false, t); } t += len; } return t; },
+  // Title music, over and over. It carries on into the level choice: browsers allow no sound before the first key or tap.
+  music() { if (this.ctx && this.ctx.currentTime >= this.tuneEnd) this.tuneEnd = this.ctx.currentTime + this.title() + 1; },
+  win() { if (this.rom) return this.cart("win"); this.notes([[67,1],[72,1],[76,1],[79,2],[76,1],[79,4],[0,1],[77,1],[79,1],[81,1],[83,2],[84,6]], .13, .1); return this.notes([[48,3],[52,3],[55,4],[0,1],[53,3],[55,2],[60,6]], .13, .09); },
+  lose() { if (this.rom) return this.cart("lose"); this.notes([[72,2],[71,1],[69,1],[67,2],[63,2],[62,2],[60,5]], .16, .1); return this.notes([[48,4],[44,4],[43,2],[36,5]], .16, .1); },
   title() {
-    const a = [[69,2],[72,1],[76,1],[74,2],[72,2],[71,2],[67,1],[71,1],[72,4],[69,2],[72,1],[76,1],[79,2],[77,2],[76,2],[74,1],[71,1],[69,4],
-               [77,2],[76,1],[74,1],[76,2],[72,2],[74,2],[72,1],[71,1],[72,2],[69,2],[65,2],[69,1],[72,1],[71,2],[68,2],[69,6],[0,2]];
-    const b = [57,57,55,55,53,53,57,57,57,57,55,55,52,52,57,57,53,53,57,57,55,55,57,57,53,53,52,52,57,57,57,57].map(n => [n - 12, 2]);
-    this.notes(b, .15, .09); return this.notes(a, .15, .08);
+    if (this.rom) return this.cart("title");
+    const intro = [[57,1],[64,1],[69,1],[72,1],[76,4],[74,1],[72,1],[71,1],[68,1],[69,2],[0,2]];
+    const verse = [[69,2],[72,1],[76,1],[74,2],[72,2],[71,2],[67,1],[71,1],[72,4],[69,2],[72,1],[76,1],[79,2],[77,2],[76,2],[74,1],[71,1],[69,4],
+                   [77,2],[76,1],[74,1],[76,2],[72,2],[74,2],[72,1],[71,1],[72,2],[69,2],[65,2],[69,1],[72,1],[71,2],[68,2],[69,6],[0,2]];
+    const bridge = [[79,3],[76,1],[72,2],[76,2],[81,2],[79,2],[76,4],[77,3],[74,1],[71,2],[74,2],[79,2],[77,2],[74,4],
+                    [76,3],[72,1],[69,2],[72,2],[77,2],[76,2],[74,2],[72,2],[71,2],[74,1],[77,1],[76,2],[74,2],[72,1],[71,1],[68,2],[71,2],[0,2]];
+    const bass = l => l.map(n => [n && n - 12, 2]);
+    const low = bass([57,57,57,57,52,52,57,0]), vlow = bass([57,57,55,55,53,53,57,57,57,57,55,55,52,52,57,57,53,53,57,57,55,55,57,57,53,53,52,52,57,57,57,57]);
+    const blow = bass([48,48,55,55,53,53,48,48,50,50,55,55,55,55,47,47,57,57,52,52,53,53,50,50,52,52,52,52,52,52,52,0]);
+    this.notes([...low, ...vlow, ...blow, ...vlow], .15, .09); return this.notes([...intro, ...verse, ...bridge, ...verse], .15, .08);
   },
 };
 
@@ -189,7 +219,7 @@ const hard = () => (1 + .12 * Math.min(G.step - 1, 8)) * (G.pro ? 1.35 : 1);
 const siloX = i => 26 + 20 * i;
 const ROWS = [34, 70, 90, 110, 130, 150, 170, 190], INNER = 84, EDGE = 24;
 const count = () => G.mode === "attack" ? G.silos.filter(s => s.ship).length + (G.ship ? 1 : 0) : G.ships;
-const sound = (name, ...a) => { if (!G.demo) Snd[name](...a); };
+const sound = (name, ...a) => { return G.demo ? 0 : Snd[name](...a) || 0; };
 const go = (mode, extra) => { G.mode = mode; G.t = 0; Object.assign(G, extra); };
 const blast = (x, y, colors, big) => G.fx.push({ x, y, colors, t: 0, big });
 const spark = (x, y, color) => G.fx.push({ x, y, colors: [color, color], t: 0, spark: true });
@@ -348,7 +378,7 @@ function duel(inp) {
       award(1000); sound("boom", true); for (const [x, y] of [[-9, 0], [9, 0], [0, -8], [0, 8]]) blast(b.x + x, b.y + y, ["l", "r"], true);
       G.boss = null; G.bugs = [];
       if (G.ships < 1) return gameOver();
-      go("clear", { gave: false, cue: 0 }); return;
+      go("clear", { gave: false, cue: 0, hold: 0 }); return;
     }
     sound("tink");
   }
@@ -356,17 +386,17 @@ function duel(inp) {
 }
 
 function clear(inp) {
-  const t = G.t;
+  if (G.cue === 0 && G.t > 2.6) { G.cue++; G.hold = Math.max(0, sound("win") * RATE / 60 - 3.5); } // a longer tune holds the ship back
+  const t = G.cue ? Math.max(2.6, G.t - G.hold) : G.t;
   if (!G.ship) G.ship = { x: 96, y: H + 14, to: 184, rise: .5, climb: 100 };
   if (t < 6.4) steer({ left: inp.left, right: inp.right }); else G.ship.y -= Math.pow(t - 6.4, 2) * 90 * DT * 12;
   moveShot();
-  if (G.cue === 0 && t > 2.6) { G.cue++; sound("win"); }
   if (G.cue === 1 && t > 6.2) { G.cue++; sound("away"); }
   if (t > 7.6 && !G.gave) { G.gave = true; G.bonus = G.ships * 1000; award(G.bonus); }
   if (t > 9.6) { G.step++; beginStep(); }
 }
-function gameOver() { go("over"); G.shot = null; Snd.hush(); sound("lose"); }
-function toTitle() { Snd.hush(); go("title", { demo: false, ship: null, shot: null, fx: [], tuneAt: .1 }); }
+function gameOver() { go("over"); G.shot = null; Snd.hush(); G.hold = sound("lose") * RATE / 60 + .5; }
+function toTitle() { Snd.hush(); go("title", { demo: false, ship: null, shot: null, fx: [] }); }
 
 // Plays by itself on the title screen, as the original does.
 function autopilot() {
@@ -386,16 +416,16 @@ function step(inp) {
   G.fx = G.fx.filter(f => (f.t += DT) < (f.spark ? .16 : f.big ? 1.4 : .75));
   switch (G.mode) {
     case "title":
-      if (G.t > (G.tuneAt ?? .1)) { G.tuneAt = Snd.ctx ? G.t + Snd.title() * RATE / 60 + 1 : G.t + .5; }
-      if (inp.one || inp.two) newGame(!!inp.two); else if (inp.fireTap || inp.enter) { Snd.hush(); go("select"); } else if (G.t > 24) newGame(false, true);
+      Snd.music();
+      if (inp.one || inp.two) newGame(!!inp.two); else if (inp.fireTap || inp.enter) go("select"); else if (G.t > (Snd.ctx ? 36 : 24)) newGame(false, true);
       break;
-    case "select": if (inp.one || inp.two || inp.fireTap || inp.enter) newGame(!!inp.two); break;
+    case "select": Snd.music(); if (inp.one || inp.two || inp.fireTap || inp.enter) newGame(!!inp.two); break;
     case "alert": if (G.t > 5.4) beginAttack(); break;
     case "attack": attack(inp); break;
     case "takeoff": takeoff(); break;
     case "duel": duel(inp); break;
     case "clear": clear(inp); break;
-    case "over": if (G.t > 4) toTitle(); break;
+    case "over": if (G.t > Math.max(4, G.hold)) toTitle(); break;
   }
 }
 
@@ -437,8 +467,8 @@ function draw() {
   const tick = G.t * 4 | 0;
   if (m === "title" || m === "select") {
     logo("ASTRO", 28, 24, 88, 116); logo("WARS", 56, 32, 112, 148); centre("INVADER FROM SPACE", 94, "r");
-    if (m === "select") { centre("LEVEL SELECT", 124); centre("1:AMA  2:PRO", 138); centre("PUSH 1 OR 2 KEY", 172); }
-    else { centre("HIGH SCORE", 116); centre("PRO " + String(G.hi.pro).padStart(6, "0"), 130); centre("AMA " + String(G.hi.ama).padStart(6, "0"), 144); if (tick % 4) centre("PUSH SPACE KEY", 174); centre("HTML REMAKE", 196, "s"); }
+    if (m === "select") { centre("LEVEL SELECT", 124); centre("1:AMA  2:PRO", 138); centre(touch ? "TAP 1 OR 2" : "PUSH 1 OR 2 KEY", 172); }
+    else { centre("HIGH SCORE", 116); centre("PRO " + String(G.hi.pro).padStart(6, "0"), 130); centre("AMA " + String(G.hi.ama).padStart(6, "0"), 144); if (tick % 4) centre(touch ? "TAP TO START" : "PUSH SPACE KEY", 174); centre("HTML REMAKE", 196, "s"); }
   }
   if (m === "alert") { centre("STEP " + G.step, 112); if (tick % 2) centre("ALERT!", 128, "y"); }
   if (m === "attack" || m === "over" && G.silos && !G.boss) {
@@ -458,38 +488,67 @@ function draw() {
   if (G.shot) { cx.fillStyle = C.c; const x = Math.round(G.shot.x), y = Math.round(G.shot.y); for (let i = 0; i < 4; i++) { cx.fillRect(x - i, y + i, 1, 2); cx.fillRect(x + i, y + i, 1, 2); } }
   G.fx.forEach(drawFx);
   if (m === "over") centre("GAME END", 112);
-  if (G.demo && tick % 4) centre("PUSH SPACE KEY", 126, "r");
+  if (G.demo && tick % 4) centre(touch ? "TAP TO START" : "PUSH SPACE KEY", 126, "r");
   if (paused) centre("PAUSE", 112, "y");
 }
 
 // -------------------------------------------------------------- input, loop
-const held = {}, taps = {}; let paused = false;
+const held = {}, taps = {}; let paused = false, touch = false;
+const $ = id => document.getElementById(id);
+function pause(on) { paused = on; $("pause").textContent = on ? "Resume" : "Pause"; if (Snd.ctx) on ? Snd.ctx.suspend() : Snd.ctx.resume(); }
+function mute() { Snd.mute(); $("mute").textContent = Snd.muted ? "Sound on" : "Sound off"; }
 // The shelf only exists on the local server, which serves games under /play/.
 const onShelf = location.pathname.startsWith("/play/");
-document.getElementById("shelf").hidden = !onShelf;
+$("shelf").hidden = !onShelf;
+if (onShelf) fetch("/api/tunes/astro-wars").then(r => r.ok ? r.json() : null).then(t => { Snd.rom = t; }).catch(() => {});
 const KEYS = { ArrowLeft: "left", ArrowRight: "right", Space: "fire", KeyX: "fire", Enter: "enter", Digit1: "one", Numpad1: "one", Digit2: "two", Numpad2: "two" };
 addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === "Escape") { if (onShelf) location.href = "/"; return; }
-  if (e.code === "KeyM") Snd.mute();
-  if (e.code === "KeyP") { paused = !paused; if (Snd.ctx) paused ? Snd.ctx.suspend() : Snd.ctx.resume(); return; }
+  if (e.code === "KeyM") mute();
+  if (e.code === "KeyP") { pause(!paused); return; }
   const k = KEYS[e.code]; if (!k || e.target.tagName === "A") return;
   e.preventDefault(); if (!paused) Snd.start(); if (!e.repeat) taps[k] = true; held[k] = true;
 });
 addEventListener("keyup", e => { const k = KEYS[e.code]; if (k) held[k] = false; });
-addEventListener("blur", () => { for (const k in held) held[k] = false; if (!["title", "select"].includes(G.mode) && !G.demo) { paused = true; Snd.ctx?.suspend(); } });
-cv.addEventListener("pointerdown", () => { Snd.start(); cv.focus(); if (G.mode === "title") taps.fire = true; });
+addEventListener("blur", () => { for (const k in held) held[k] = false; if (!["title", "select"].includes(G.mode) && !G.demo) pause(true); });
+cv.addEventListener("pointerdown", () => { if (paused) return pause(false); cv.focus(); if (G.mode === "title" || G.demo) taps.fire = true; });
+
+// Touch buttons. Several fingers at once; a finger may slide from one arrow to the other.
+const fingers = new Map(), pads = [...document.querySelectorAll("[data-k]")];
+function press(id, key) {
+  const old = fingers.get(id); if (old === key) return;
+  key ? fingers.set(id, key) : fingers.delete(id);
+  const down = [...fingers.values()];
+  for (const k of [old, key]) if (k) held[k] = down.includes(k);
+  if (key) taps[key] = true;
+  for (const b of pads) b.classList.toggle("on", down.includes(b.dataset.k));
+}
+const under = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-k]")?.dataset.k;
+for (const side of [$("left"), $("right")]) {
+  side.addEventListener("pointerdown", e => { e.preventDefault(); if (paused) pause(false); press(e.pointerId, under(e)); });
+  side.addEventListener("pointermove", e => { if (!fingers.has(e.pointerId)) return; const k = under(e); if (k && k !== fingers.get(e.pointerId) && k !== "one" && k !== "two") press(e.pointerId, k); });
+}
+for (const type of ["pointerup", "pointercancel"]) addEventListener(type, e => press(e.pointerId));
+for (const type of ["pointerup", "touchend", "click"]) addEventListener(type, () => { if (!paused) Snd.start(); }); // phones only allow sound once the finger lifts
+$("pause").addEventListener("click", () => pause(!paused)); $("mute").addEventListener("click", mute);
+addEventListener("contextmenu", e => { if (touch) e.preventDefault(); });
+function useTouch() { if (touch) return; touch = true; document.body.classList.add("touch"); fit(); }
+addEventListener("pointerdown", e => { if (e.pointerType === "touch") useTouch(); }, true);
 
 function read() {
   const inp = { left: held.left, right: held.right, fire: held.fire || taps.fire, fireTap: taps.fire, enter: taps.enter, one: taps.one, two: taps.two, any: Object.keys(taps).length > 0 };
   for (const k in taps) delete taps[k]; return inp;
 }
-function fit() { const k = Math.max(1, Math.min(innerWidth / W, (innerHeight - 44) / H)), dpr = devicePixelRatio || 1, z = Math.max(1, Math.floor(k * dpr)) / dpr; cv.style.width = W * z + "px"; cv.style.height = H * z + "px"; }
-addEventListener("resize", fit); fit();
+function fit() {
+  const wide = innerWidth > innerHeight, w = innerWidth - (touch && wide ? 352 : 0), h = innerHeight - (!touch ? 44 : wide ? 0 : 176);
+  const k = Math.max(1, Math.min(w / W, h / H)), dpr = devicePixelRatio || 1, z = Math.max(1, Math.floor(k * dpr)) / dpr; cv.style.width = W * z + "px"; cv.style.height = H * z + "px"; }
+addEventListener("resize", fit); fit(); if (matchMedia("(pointer: coarse)").matches) useTouch();
 let last = 0, debt = 0;
 function frame(now) {
   debt = Math.min(debt + (now - last) / 1000 * RATE, 6); last = now;
   while (debt >= 1) { debt--; if (!paused) step(read()); }
+  if (document.body.dataset.mode !== G.mode) document.body.dataset.mode = G.mode;
   draw(); requestAnimationFrame(frame);
 }
 window.astro = { G, S, step, draw, autopilot, newGame, beginAttack, beginDuel, TUNE };
