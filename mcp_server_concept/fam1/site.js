@@ -1,6 +1,9 @@
 // Language bubbles, words of the page, captions. D = data written in the page by build.js
 const $ = i => document.getElementById(i), CODES = Object.keys(D.t), keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
-let lang = [new URLSearchParams(location.search).get('l'), keep('fam-lang'), ...(navigator.languages || []).map(l => l.slice(0, 2)), 'fr'].find(l => CODES.includes(l)), subs = keep('fam-subs') !== '0';
+// language: the link's, else the one chosen here before, else the browser's, else English
+let lang = [new URLSearchParams(location.search).get('l'), keep('fam-lang'), ...(navigator.languages || [navigator.language || '']).map(l => l.toLowerCase().split('-')[0]), 'en'].find(l => CODES.includes(l)), subs = keep('fam-subs') !== '0';
+// take the language out of the address, so a copied link opens in the language of whoever receives it
+try { if (/[?&]l=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
 const v = $('v'), B = [...document.querySelectorAll('#g button')];
 $('hey').innerHTML = CODES.map(c => `<button type="button" data-l="${c}" lang="${c}"><span class="hi">${D.t[c].hi}</span><small>${D.name[c]}</small></button>`).join('');
 function words() {
@@ -34,4 +37,4 @@ if (v) {
   // someone used the player's own captions menu: remember it too
   v.textTracks.addEventListener('change', () => { const t = v.textTracks[v.textTracks.length - 1]; if (!t) return; const s = t.mode === 'showing'; if (s !== subs) { subs = s; keep('fam-subs', s ? '1' : '0'); words(); } });
 }
-const sh = $('share'); if (sh) sh.onclick = async () => { const d = { title: document.title, url: location.href.split(/[?#]/)[0] + '?l=' + lang }; try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(d.url); sh.textContent = D.t[lang].copied; setTimeout(words, 2500); } } catch (e) {} };
+const sh = $('share'); if (sh) sh.onclick = async () => { const d = { title: document.title, url: location.href.split(/[?#]/)[0] }; try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(d.url); sh.textContent = D.t[lang].copied; setTimeout(words, 2500); } } catch (e) {} };
