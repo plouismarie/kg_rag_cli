@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="game-publisher" content="HTML remake">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23f2a53a' d='M7 1h2v7l5 3v3H2v-3l5-3z'/></svg>">
+<title>Astro Wars (HTML remake)</title>
+<style>
+html, body { height:100%; margin:0; background:#0b0b0d; color:#a9a69e; font:14px/1.4 "Avenir Next",Avenir,"Helvetica Neue",sans-serif; }
+body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; overflow:hidden; }
+canvas { background:#000; image-rendering:pixelated; outline:none; }
+p { margin:0; padding:0 12px; text-align:center; }
+a { color:inherit; } b { color:#efece4; font-weight:600; }
+</style>
+</head>
+<body>
+<canvas id="screen" width="192" height="222" tabindex="0" aria-label="Astro Wars game screen"></canvas>
+<p id="help"><b>← →</b> move or choose bunker · <b>Space</b> launch and fire · <b>P</b> pause · <b>M</b> sound<span id="shelf" hidden> · <a href="/">Back to the shelf</a></span></p>
+<script>
+"use strict";
+/* A from-scratch remake: no ROM, no emulator. Sprites, tune and code are new.
+   Speeds are in pixels per second, measured from footage of the original.
+   ?region=pal runs at 50 steps a second like a European Yeno, ntsc at 60. */
+const W = 192, H = 222, DT = 1 / 60;
+const RATE = new URLSearchParams(location.search).get("region") === "ntsc" ? 60 : 50;
+const cv = document.getElementById("screen"), cx = cv.getContext("2d");
+
+const TUNE = {
+  ship: 115, shot: 320, bolt: 112, charge: .35, boltGap: .3,
+  march: 14, drop: 36, spacing: 24, perSide: 12,
+  bossX: 30, bug: 100, bugDrop: 115, bossHits: 5,
+};
+
+// ------------------------------------------------------------------ sprites
+const C = { r:"#ea3323", b:"#0000f5", l:"#75fb4c", o:"#f2a53a", g:"#479f2d", c:"#75fbfd", m:"#ea33f7", y:"#ffff54", w:"#ffffff", s:"#a1a09d", p:"#b6fda7" };
+function sprite(rows, swap = {}) {
+  const c = document.createElement("canvas"); c.width = rows[0].length; c.height = rows.length;
+  const g = c.getContext("2d");
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { ch = swap[ch] || ch; if (C[ch]) { g.fillStyle = C[ch]; g.fillRect(x, y, 1, 1); } }));
+  return c;
+}
+const flip = rows => rows.map(r => [...r].reverse().join(""));
+const mirror = rows => rows.map(r => r + [...r].reverse().join(""));
+
+const ROBOT = [
+"....A..BB..A....","....AA.BB.AA....",".....ABBBBA.....","..BB.AAAAAA.BB..",".BBBBBAABAABBBB.",".BB.BBAABAABB.BB",
+"AA..BBBAABBB...B","A....AAAAAA...AA","AA.A..BBBB...A.A","A.....AAAA..A..A",".....AAAAAA.....","....BBBAABBB....",
+"....BBB..BBB....","...BBB....BBBB..","..BBB......BBB..","..BBBB......BB.."];
+const SHIP = [
+".....o.....","....ooo....","....opo....","....opo....","....opo....","o...opo...o","o...opo...o","o..oopoo..o",
+"oo.opppo.oo","ooooopooooo","ooooopooooo",".ooopppooo.","..oo.p.oo..","....opo....","...oo.oo...","...o.p.o..."];
+const MOTHER = mirror([
+"rrrr.....sssssss","rrrrr......sssss",".rrrr.........ss",".srrrr.......sss","bbrrrr......ssyy",".ssrrrr..sssssyy",
+"bbbrrrr.ssssssss","...srrr.s.ssyyss",".sssrrr...ssyyss","bbbbrrrr..ssssss","....srrr...sssss",".ssssrry....ssss",
+"bbbbbrryy...sssy",".....rryr..ssyyy","...ssrryrr.sssyy","...bbbrryr.bbbss","....b.rryr.....s","...bbyrrryr..y.s",
+"...bbyyrryryyy..","....bbbrrryy....","...bbrbrrryyr...","ssss.bbrrrryyr.s","..ssssrrbryyyr.s",".ssrrrrryyyryr.s",
+"ssssrryyyyrrbr.s","...sssrryyrrbb.s","..bbbbrrrbrrbr.s",".sssbbbrrbrrrr..","..sssbbbrr.rrr..","....bbbbr..rr...",
+"...bbbb....rr...","..bbbb.....r...."]);
+const BUG = [
+"..mm......mm....","..mmm...ll.mm...","....mmm.lll.m...","mmm..mmmllm.....",".mmmm.mmlmml.l..","...mmmmmmlllll..",
+".....mlmmmmmmm..","....l.mllmmmmmmm","...ll..mmlmmml..","..ll..l.mmlllm..",".....ll..lm.l...","....l...lmm.ll..",
+"........mml..l..",".......mmm..ll..","......mmm..l....","......mm........"];
+const DOME = {
+closed: [
+".....bbbbb.....","....brrbrrb....","...brr.b.rrb...","..brrr.b.rrrb..","..brrr.b.rrrb..","..brrr.b.rrrb..","rrbrrr.b.rrrbrr",
+"rrbrrr.b.rrrbrr","rrbrrr.b.rrrbrr","..brrr.b.rrrb..","..brrr.b.rrrb..","...brr.b.rrb...","...bbr.b.rbb...","....bbbbbbb....","...brbbbbbrb..."],
+open: [
+"....bbbbbbb....","r..b.......b..r","rrb.........brr","rrr.........rrr","rrr.........rrr","rrr.........rrr","rrr.........rrr",
+"rrr.........rrr","rrr.........rrr","rrr.........rrr","rrr.........rrr","rrb.........brr","r..bb.....bb..r","...bbb...bbb...","...brbbbbbrb..."],
+broken: [
+"...............","...............","...............","...............","....r..........","....r.....r....","...rr..b..r....",
+"..brr.r.b.rr...","..brrrr.b.rrb..","...brrr.brrrb..","..brrr.b.rrrb..","...brr.b.rrb...","...bbr.b.rbb...","....bbbbbbb....","...brbbbbbrb..."],
+hatch: [
+"...............","...............","...............","...............","...............","...............","r.............r",
+".r...........rr","rr..........rr.","rrr.........rrr",".rr.........rr.","rrb.........brr","...bb.....bb...","...bbb...bbb...","...brbbbbbrb..."],
+rubble: [
+"...............","...............","...............","...............","...............","...............","...............",
+"...............","...............","...............","...........b...","..r.b.r...b....",".brrbrb.rrb.r..","r.brrb.brrbrrb.",".brbrrbrbrrbrbr"],
+};
+const BASE = [
+"..bbbbbbbbbbb..","..bllllllblblb.","llbllblllbblbll","llblllbllblllll","llbllblllbblbll","llblblllbbllbll","llblllllbllblll",
+"llbllbllllbblll","llblllllblllbll","llbbbbbbbbbbbll","llllllllllllllb","blllssssssslllb",".blllllllllllb.",".bbllllllllbbb.",
+"..blsllllslsb..","..b.l.lll.l.b.."];
+const DISHES = [[
+".............cc..","............c....","...c.......c.....","...cc.....c......",".....c...cc......","......c.cc.......",".......cc........",
+"......ccc........",".....cc..c.......","....cc....c......","...cc......cc....","..c.........c....",".......cc........",".......cc........",
+".......cc........",".......cc........","......cccc.......",".....cccccc......"],[
+".................","..cc.............","..ccc............","...ccc...........","....ccc..........",".....ccc.....cc..","......cccccc.....",
+".......ccc.......","......cccccc.....","........ccccc....","..........cccc...","............cc...",".......cc........",".......cc........",
+".......cc........",".......cc........","......cccc.......",".....cccccc......"]];
+
+const S = {
+  robotL: [sprite(ROBOT, {A:"r",B:"c"}), sprite(flip(ROBOT), {A:"r",B:"c"})],
+  robotR: [sprite(flip(ROBOT), {A:"g",B:"o"}), sprite(ROBOT, {A:"g",B:"o"})],
+  ship: sprite(SHIP), mother: [sprite(MOTHER), sprite(MOTHER, {s:"c"})],
+  bug: { "1": sprite(BUG), "-1": sprite(flip(BUG)) },
+  dome: Object.fromEntries(Object.entries(DOME).map(([k, v]) => [k, sprite(v)])),
+  base: sprite(BASE), baseOn: sprite(BASE.map(r => r.replace(/[l]/g, "m").replace(/mbmmb/g, "mmmmm"))),
+  dish: DISHES.map(d => sprite(d)),
+};
+const FONT = {
+A:"3E4141 7F414141",B:"7E41417E41417E",C:"3E41404040413E",D:"7E41414141417E",E:"7F40407E40407F",F:"7F40407E404040",G:"3E41404F41413E",
+H:"4141417F414141",I:"3E08080808083E",J:"0701010101413E",K:"41424478444241",L:"4040404040407F",M:"41635549414141",N:"41615149454341",
+O:"3E41414141413E",P:"7E41417E404040",Q:"3E41414145423D",R:"7E41417E444241",S:"3E41403E01413E",T:"7F080808080808",U:"4141414141413E",
+V:"41414141221408",W:"41414149556341",X:"41221408142241",Y:"41221408080808",Z:"7F02040810207F",0:"1C22414141221C",1:"0818080808081C",
+2:"3E41013E40407F",3:"3E41011E01413E",4:"060A12227F0202",5:"7F407E0101413E",6:"3E40407E41413E",7:"7F410204080808",8:"3E41413E41413E",
+9:"3E41413F01013E","*":"082A1C7F1C2A08","!":"08080808080008",":":"00080000000800","-":"0000003E000000",
+};
+const glyph = ch => (FONT[ch] || "").replace(/ /g, "").match(/../g)?.map(h => parseInt(h, 16)) || [];
+function text(str, x, y, color = "w") {
+  cx.fillStyle = C[color];
+  [...str].forEach((ch, i) => glyph(ch).forEach((bits, r) => { for (let b = 0; b < 7; b++) if (bits >> (6 - b) & 1) cx.fillRect(x + i * 8 + b, y + r, 1, 1); }));
+}
+const centre = (str, y, color) => text(str, Math.round((W - str.length * 8) / 2), y, color);
+function logo(str, y, h, top, bottom) { // block letters, wider towards the bottom
+  cx.fillStyle = C.y;
+  for (let r = 0; r < h; r++) {
+    const width = top + (bottom - top) * r / h, cell = width / (str.length * 8 - 1), left = (W - width) / 2;
+    [...str].forEach((ch, i) => { const bits = glyph(ch)[Math.floor(r * 7 / h)];
+      for (let b = 0; b < 7; b++) if (bits >> (6 - b) & 1) cx.fillRect(Math.round(left + (i * 8 + b) * cell - .6), y + r, Math.ceil(cell + 1.2), 1); });
+  }
+}
+const put = (img, x, y) => cx.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2));
+
+// ------------------------------------------------------------------- sound
+const Snd = {
+  ctx: null, muted: false, live: new Set(), loops: {},
+  start() {
+    if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
+    const A = window.AudioContext; if (!A) return;
+    const a = this.ctx = new A();
+    this.out = a.createGain(); this.out.gain.value = this.muted ? 0 : .5; this.out.connect(a.destination);
+    // The console's buzzy tone: the 3rd to 5th harmonics are louder than the note itself.
+    this.wave = a.createPeriodicWave(new Float32Array(9), new Float32Array([0, .45, .2, .9, .6, .5, .15, .1, .05]));
+    const n = this.noiseBuf = a.createBuffer(1, a.sampleRate, a.sampleRate), d = n.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  },
+  mute() { this.muted = !this.muted; if (this.ctx) this.out.gain.value = this.muted ? 0 : .5; },
+  node(src, at, len, vol) {
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(vol, at); g.gain.setValueAtTime(vol, at + len * .8); g.gain.linearRampToValueAtTime(0.0001, at + len);
+    src.connect(g).connect(this.out); src.start(at); src.stop(at + len);
+    this.live.add(src); src.onended = () => this.live.delete(src); return g;
+  },
+  // freqs: a list of [seconds, hertz]; glide = slide between them, otherwise jump
+  tone(freqs, len, vol = .12, glide = false, delay = 0) {
+    if (!this.ctx) return; const at = this.ctx.currentTime + delay, o = this.ctx.createOscillator(); o.setPeriodicWave(this.wave);
+    freqs.forEach(([t, f], i) => glide && i ? o.frequency.exponentialRampToValueAtTime(f, at + t) : o.frequency.setValueAtTime(f, at + t));
+    this.node(o, at, len, vol);
+  },
+  noise(from, to, len, vol = .3, q = 1.2, delay = 0) {
+    if (!this.ctx) return; const at = this.ctx.currentTime + delay, s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter();
+    s.buffer = this.noiseBuf; s.loop = true; f.type = "bandpass"; f.Q.value = q;
+    f.frequency.setValueAtTime(from, at); f.frequency.exponentialRampToValueAtTime(to, at + len); s.connect(f);
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + len);
+    f.connect(g).connect(this.out); s.start(at); s.stop(at + len); this.live.add(s); s.onended = () => this.live.delete(s);
+  },
+  hush() { this.live.forEach(s => { try { s.stop(); } catch {} }); this.live.clear(); },
+  alert() { this.tone([[0, 530]], 4.2, .07); const w = []; for (let i = 0; i < 16; i++) w.push([i / 16, i % 2 ? 1000 : 760]); this.tone(w, 1, .08, false, 4.3); },
+  arrive() { this.tone([[0, 110], [3, 28]], 3.2, .2, true); },
+  siren() { const w = []; for (let i = 0; i < 20; i++) w.push([i * .06, i < 14 ? (i % 2 ? 660 : 640) : (i % 2 ? 840 : 815)]); this.tone(w, 1.2, .022); },
+  launch() { this.tone([[0, 360], [.5, 490]], .5, .12, true); this.tone([[0, 1140], [.5, 1500]], .5, .05, true); },
+  shot() { this.noise(250, 4200, .17, 1.1, 2); },
+  bolt() { const w = []; for (let i = 0; i < 16; i++) w.push([i * .09, 900 * Math.pow(.87, i)]); this.tone(w, 1.4, .035); },
+  zap() { this.noise(3000, 900, .12, .25, 1); },
+  tink() { this.tone([[0, 1180], [.04, 1480]], .09, .05); },
+  boom(big) { this.noise(big ? 1400 : 2600, big ? 60 : 130, big ? 2.6 : .8, big ? .9 : .5, .8); if (big) this.tone([[0, 200], [2.6, 25]], 2.6, .22, true); },
+  beacon() { this.tone([[0, 360]], .8, .035); this.tone([[0, 660]], .8, .035); },
+  engines() { this.noise(1100, 1000, 3.4, .55, 2); },
+  away() { this.tone([[0, 300], [2, 1300]], 2, .1, true); this.tone([[0, 900], [2, 3900]], 2, .04, true); },
+  notes(list, beat, vol, delay = 0) { let t = delay; for (const [n, len] of list) { if (n) this.tone([[0, 440 * Math.pow(2, (n - 69) / 12)]], len * beat * .94, vol, false, t); t += len * beat; } return t; },
+  win() { this.notes([[67,1],[72,1],[76,1],[79,2],[76,1],[79,4],[0,1],[77,1],[79,1],[81,1],[83,2],[84,6]], .13, .1); this.notes([[48,3],[52,3],[55,4],[0,1],[53,3],[55,2],[60,6]], .13, .09); },
+  lose() { this.notes([[72,2],[71,1],[69,1],[67,2],[63,2],[62,2],[60,5]], .16, .1); this.notes([[48,4],[44,4],[43,2],[36,5]], .16, .1); },
+  title() {
+    const a = [[69,2],[72,1],[76,1],[74,2],[72,2],[71,2],[67,1],[71,1],[72,4],[69,2],[72,1],[76,1],[79,2],[77,2],[76,2],[74,1],[71,1],[69,4],
+               [77,2],[76,1],[74,1],[76,2],[72,2],[74,2],[72,1],[71,1],[72,2],[69,2],[65,2],[69,1],[72,1],[71,2],[68,2],[69,6],[0,2]];
+    const b = [57,57,55,55,53,53,57,57,57,57,55,55,52,52,57,57,53,53,57,57,55,55,57,57,53,53,52,52,57,57,57,57].map(n => [n - 12, 2]);
+    this.notes(b, .15, .09); return this.notes(a, .15, .08);
+  },
+};
+
+// -------------------------------------------------------------------- game
+const G = { mode: "title", t: 0, score: 0, pro: false, step: 1, demo: false, stars: [], fx: [], hi: { ama: 0, pro: 0 } };
+try { Object.assign(G.hi, JSON.parse(localStorage.astroHi || "{}")); } catch {}
+const rnd = (a, b) => a + Math.random() * (b - a), near = (a, b, d) => Math.abs(a - b) < d;
+for (let i = 0; i < 34; i++) G.stars.push({ x: rnd(0, W) | 0, y: rnd(0, H), c: "rcyyrcb"[i % 7] });
+
+const hard = () => (1 + .12 * Math.min(G.step - 1, 8)) * (G.pro ? 1.35 : 1);
+const siloX = i => 26 + 20 * i;
+const ROWS = [34, 70, 90, 110, 130, 150, 170, 190], INNER = 84, EDGE = 24;
+const count = () => G.mode === "attack" ? G.silos.filter(s => s.ship).length + (G.ship ? 1 : 0) : G.ships;
+const sound = (name, ...a) => { if (!G.demo) Snd[name](...a); };
+const go = (mode, extra) => { G.mode = mode; G.t = 0; Object.assign(G, extra); };
+const blast = (x, y, colors, big) => G.fx.push({ x, y, colors, t: 0, big });
+const spark = (x, y, color) => G.fx.push({ x, y, colors: [color, color], t: 0, spark: true });
+
+function award(n) {
+  G.score = Math.min(999999, G.score + n);
+  if (G.demo) return;
+  const k = G.pro ? "pro" : "ama";
+  if (G.score > G.hi[k]) { G.hi[k] = G.score; try { localStorage.astroHi = JSON.stringify(G.hi); } catch {} }
+}
+function newGame(pro, demo = false) { Snd.hush(); Object.assign(G, { pro, demo, score: 0, step: 1, ships: 8, ship: null }); beginStep(); }
+function beginStep() { G.fx = []; G.robots = []; G.bugs = []; G.bolts = []; G.shot = G.ship = G.boss = null; go("alert"); sound("alert"); }
+function beginAttack() {
+  G.silos = Array.from({ length: 8 }, () => ({ dome: "closed", ship: true }));
+  G.ships = 8; G.cursor = 0; G.shield = Array(15).fill(true); G.dishes = [4, 4]; G.leak = 0;
+  G.sent = 0; G.sendAt = 3.6; G.cool = 1; G.mother = { x: 96, y: -20 }; G.repeat = 0; G.sirenAt = 3.6;
+  go("attack"); sound("arrive");
+}
+
+function robotAt(r) { // turn distance walked into a place on the winding path
+  const run = INNER - EDGE; let d = r.d;
+  for (let i = 0; i < ROWS.length; i++) {
+    const inward = i % 2 === 1;
+    if (d < run) return [inward ? EDGE + d : INNER - d, ROWS[i], i];
+    d -= run;
+    const drop = (ROWS[i + 1] ?? ROWS[i]) - ROWS[i];
+    if (d < drop) return [inward ? INNER : EDGE, ROWS[i] + d, i, true];
+    d -= drop;
+  }
+  return null;
+}
+
+function loseShip() { const s = G.ship; G.ship = null; blast(s.x, s.y, ["o", "p"]); sound("boom"); if (G.mode === "duel") { G.ships--; G.next = 2.4; } }
+function hitSilo(i, crush) {
+  const s = G.silos[i]; if (s.dome === "rubble") return false;
+  if (crush || s.dome === "broken" || s.dome === "hatch") { s.dome = "rubble"; s.ship = false; blast(siloX(i), 194, ["r", "b"]); sound("boom"); }
+  else { s.dome = s.dome === "open" ? "hatch" : "broken"; sound("zap"); }
+  return true;
+}
+function breakDish(i) { G.dishes[i] = 0; blast(i ? 166 : 26, 148, ["c", "m"]); sound("boom"); }
+
+function steer(inp) {
+  const s = G.ship; if (!s) return;
+  if (s.rise > 0) { s.rise -= DT; s.y = s.to + s.rise * s.climb; return; }
+  s.y = s.to; s.x = Math.max(20, Math.min(172, s.x + ((inp.right ? 1 : 0) - (inp.left ? 1 : 0)) * TUNE.ship * DT));
+  if (inp.fire && !G.shot) { G.shot = { x: s.x, y: s.y - 11 }; sound("shot"); }
+}
+function moveShot() { if (G.shot && (G.shot.y -= TUNE.shot * DT) < 0) G.shot = null; }
+
+function attack(inp) {
+  const t = G.t, m = G.mother;
+  m.y = t < 3.4 ? -20 + t / 3.4 * 58 : 38 + Math.round(Math.sin(t * 1.6));
+  if (t > G.sirenAt) { G.sirenAt = t + 1.25; sound("siren"); }
+
+  // choose a bunker and launch
+  if (!G.ship) {
+    G.repeat -= DT; const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+    if (!dir) G.repeat = 0;
+    else if (G.repeat <= 0) { G.cursor = (G.cursor + dir + 8) % 8; G.repeat = .2; sound("tink"); }
+    const s = G.silos[G.cursor];
+    if (inp.fireTap && s.ship) { s.ship = false; s.dome = s.dome === "broken" ? "hatch" : "open"; G.ship = { x: siloX(G.cursor), y: 196, to: 175, rise: .35, climb: 60 }; sound("launch"); }
+  } else steer(inp);
+  moveShot();
+
+  // robots leave the mothership in pairs
+  const lead = G.robots[G.robots.length - 1]; // still beside the mothership, so it cannot have been shot
+  if (G.sent < TUNE.perSide && t > G.sendAt && (!lead || lead.d >= TUNE.spacing)) {
+    for (const side of [-1, 1]) G.robots.push({ side, d: 0, x: 96, y: 34, row: 0 });
+    G.sent++;
+  }
+  for (const r of G.robots) {
+    const p = robotAt(r); r.d += (p && p[3] ? TUNE.drop : G.sent < 4 ? TUNE.march * 2.4 : TUNE.march) * hard() * DT;
+    const q = robotAt(r); if (!q) { r.d = 0; r.row = 0; continue; } // walked the whole base: starts again from the top
+    r.x = r.side < 0 ? q[0] : W - q[0]; r.y = q[1]; r.row = q[2];
+    if (r.y > 183) G.silos.forEach((s, i) => { if (near(r.x, siloX(i), 9)) hitSilo(i, true); });
+    const d = r.side < 0 ? 0 : 1;
+    if (G.dishes[d] && r.y > 136 && r.y < 162 && near(r.x, d ? 166 : 26, 12)) { r.dead = true; blast(r.x, r.y, r.side < 0 ? ["c", "r"] : ["o", "g"]); breakDish(d); }
+    if (G.ship && near(r.x, G.ship.x, 11) && near(r.y, G.ship.y, 13)) { r.dead = true; blast(r.x, r.y, ["o", "g"]); loseShip(); }
+  }
+  // your shot: robots beside the mothership, and the mothership itself, only spark
+  if (G.shot) {
+    const s = G.shot, r = G.robots.find(r => !r.dead && near(r.x, s.x, 9) && near(r.y, s.y, 9));
+    if (r && r.y > 44) { r.dead = true; award(10 * (r.row + 2)); blast(r.x, r.y, r.side < 0 ? ["c", "r"] : ["o", "g"]); sound("boom"); G.shot = null; }
+    else if (r || (near(s.x, m.x, 15) && near(s.y, m.y, 15))) { spark(s.x, s.y, "m"); sound("tink"); G.shot = null; }
+  }
+  G.robots = G.robots.filter(r => !r.dead);
+
+  // enemy lightning
+  G.cool -= DT;
+  const most = Math.min(4, 1 + (G.step > 2 ? 1 : 0) + (G.step > 5 ? 1 : 0) + (G.pro ? 1 : 0));
+  if (G.cool <= 0 && G.bolts.length < most && G.robots.length) {
+    const able = G.robots.filter(r => r.y < 150 && r.d > 14 && !r.charge), aim = able.filter(r => G.ship && near(r.x, G.ship.x, 22));
+    const pool = aim.length && Math.random() < .4 ? aim : able, r = pool[Math.random() * pool.length | 0];
+    if (r) { r.charge = TUNE.charge; G.cool = TUNE.charge + TUNE.boltGap / hard(); }
+  }
+  for (const r of G.robots) if (r.charge > 0 && (r.charge -= DT) <= 0) { r.charge = 0; G.bolts.push({ x: Math.max(20, Math.min(172, r.x)), y: r.y + 8 }); sound("bolt"); }
+  for (const b of G.bolts) {
+    const old = b.y; b.y += TUNE.bolt * Math.min(1.7, hard()) * DT;
+    const dish = near(b.x, 26, 9) ? 0 : near(b.x, 166, 9) ? 1 : -1, cell = Math.floor((b.x - 36) / 8);
+    if (old < 142 && b.y >= 142) {
+      if (dish >= 0 && G.dishes[dish]) { b.dead = true; if (--G.dishes[dish]) sound("zap"); else breakDish(dish); }
+      else if (G.shield[cell]) { G.shield[cell] = false; b.dead = true; sound("zap"); }
+    }
+    if (!b.dead && G.ship && near(b.x, G.ship.x, 7) && b.y > G.ship.y - 8 && b.y - 30 < G.ship.y + 8) { b.dead = true; loseShip(); }
+    if (!b.dead && b.y >= 194) { const i = Math.round((b.x - 26) / 20); if (near(b.x, siloX(i), 9)) b.dead = hitSilo(i); if (b.y > H + 30) b.dead = true; }
+  }
+  G.bolts = G.bolts.filter(b => !b.dead);
+
+  // with a dish gone the shield fades from that end
+  if (!G.dishes[0] || !G.dishes[1]) {
+    G.leak += DT; if (G.leak > .07) { G.leak = 0; for (const [d, i] of [[0, G.shield.indexOf(true)], [1, G.shield.lastIndexOf(true)]]) if (!G.dishes[d] && i >= 0) G.shield[i] = false; }
+  }
+  if (!count()) { if (!G.fx.length) gameOver(); }
+  else if (G.sent >= TUNE.perSide && !G.robots.length && !G.fx.length && !G.bolts.length) {
+    const fleet = G.silos.map((s, i) => s.ship ? { x: siloX(i), y: 196 } : null).filter(Boolean);
+    if (G.ship) fleet.push({ x: G.ship.x, y: G.ship.y });
+    G.silos.forEach(s => { if (s.ship) s.dome = s.dome === "broken" ? "hatch" : "open"; });
+    G.ships = fleet.length; G.ship = G.shot = null; go("takeoff", { fleet, slide: 0, gave: false, cue: 0 });
+  }
+}
+
+function takeoff() {
+  const t = G.t, cue = (n, at, f) => { if (G.cue === n && t >= at) { G.cue++; f(); } };
+  for (const s of G.fleet) { s.y += (183 - s.y) * Math.min(1, DT * 4); if (t > 6.2) s.y -= Math.pow(t - 6.2, 2) * 90; }
+  G.slide = Math.max(0, Math.min(70, (t - 1.2) * 22)); if (t > 4) G.mother.y = 38 - (t - 4) * 40;
+  cue(0, .2, () => sound("beacon")); cue(1, 1.3, () => sound("beacon")); cue(2, 2.6, () => sound("engines")); cue(3, 6, () => sound("away"));
+  if (t > 7 && !G.gave) { G.gave = true; G.bonus = G.ships * 100; award(G.bonus); }
+  if (t > 9) beginDuel();
+}
+
+function beginDuel() { go("duel", { boss: { x: 96, y: H + 40, vx: 1, hp: TUNE.bossHits + Math.min(G.step - 1, 5), turn: 2, ty: 38 }, bugs: [], ship: null, shot: null, next: 3, bugAt: 4.5, fx: [] }); sound("arrive"); }
+function duel(inp) {
+  const b = G.boss, k = Math.min(1.8, hard());
+  if (G.next > 0 && (G.next -= DT) <= 0 && G.ships > 0) { G.ship = { x: 96, y: H + 14, to: 184, rise: .5, climb: 100 }; sound("launch"); }
+  steer(inp); moveShot();
+  if (G.t < 1) b.y = H + 40 - (H + 6) * G.t;
+  else {
+    b.x += b.vx * TUNE.bossX * k * DT; b.y += Math.sign(b.ty - b.y) * Math.min(24 * DT, Math.abs(b.ty - b.y));
+    if (near(b.y, b.ty, .5)) b.ty = rnd(20, 58);
+    if ((b.turn -= DT) < 0) { b.turn = rnd(1.2, 3.6); if (Math.random() < .45) b.vx *= -1; }
+    if (b.x < 34) b.vx = 1; if (b.x > 158) b.vx = -1;
+  }
+  if (G.ship && G.t > G.bugAt && G.bugs.length < 1 + Math.min(3, G.step)) { G.bugAt = G.t + rnd(.8, 1.5) / k; G.bugs.push({ x: b.x, y: b.y + 14, dir: Math.random() < .5 ? -1 : 1, turn: rnd(.3, .7) }); sound("bolt"); }
+  for (const g of G.bugs) {
+    g.x += g.dir * TUNE.bug * k * DT; g.y += TUNE.bugDrop * k * DT;
+    if ((g.turn -= DT) < 0) { g.turn = rnd(.25, .6); if (G.ship) g.dir = Math.sign(G.ship.x - g.x) || 1; }
+    if (g.x < 14) g.dir = 1; if (g.x > 178) g.dir = -1;
+    if (G.shot && near(g.x, G.shot.x, 9) && near(g.y, G.shot.y, 9)) { g.dead = true; G.shot = null; award(90); blast(g.x, g.y, ["m", "c"]); sound("boom"); }
+    else if (G.ship && near(g.x, G.ship.x, 10) && near(g.y, G.ship.y, 11)) { g.dead = true; award(90); blast(g.x, g.y, ["m", "c"]); loseShip(); }
+    if (g.y > H + 12) g.dead = true;
+  }
+  G.bugs = G.bugs.filter(g => !g.dead);
+  if (G.shot && near(G.shot.x, b.x, 8) && near(G.shot.y, b.y, 14)) { // only the core can be hurt
+    spark(G.shot.x, G.shot.y, "l"); G.shot = null; award(20);
+    if (--b.hp <= 0) {
+      award(1000); sound("boom", true); for (const [x, y] of [[-9, 0], [9, 0], [0, -8], [0, 8]]) blast(b.x + x, b.y + y, ["l", "r"], true);
+      G.boss = null; G.bugs = [];
+      if (G.ships < 1) return gameOver();
+      go("clear", { gave: false, cue: 0 }); return;
+    }
+    sound("tink");
+  }
+  if (!G.ships && !G.ship && !G.fx.length) gameOver();
+}
+
+function clear(inp) {
+  const t = G.t;
+  if (!G.ship) G.ship = { x: 96, y: H + 14, to: 184, rise: .5, climb: 100 };
+  if (t < 6.4) steer({ left: inp.left, right: inp.right }); else G.ship.y -= Math.pow(t - 6.4, 2) * 90 * DT * 12;
+  moveShot();
+  if (G.cue === 0 && t > 2.6) { G.cue++; sound("win"); }
+  if (G.cue === 1 && t > 6.2) { G.cue++; sound("away"); }
+  if (t > 7.6 && !G.gave) { G.gave = true; G.bonus = G.ships * 1000; award(G.bonus); }
+  if (t > 9.6) { G.step++; beginStep(); }
+}
+function gameOver() { go("over"); G.shot = null; Snd.hush(); sound("lose"); }
+function toTitle() { Snd.hush(); go("title", { demo: false, ship: null, shot: null, fx: [], tuneAt: .1 }); }
+
+// Plays by itself on the title screen, as the original does.
+function autopilot() {
+  const s = G.ship; if (!s) return { right: G.mode === "attack" && !G.silos[G.cursor].ship && (G.t * 4 | 0) % 2, fireTap: G.mode === "attack" && G.t > 5 && Math.random() < .05 };
+  const danger = G.mode === "attack" ? G.bolts.find(b => near(b.x, s.x, 12) && b.y > 95) : G.bugs?.find(b => near(b.x, s.x, 26) && b.y > 110);
+  if (danger) return { left: danger.x > s.x ? s.x > 24 : s.x > 168, right: danger.x > s.x ? s.x <= 24 : s.x <= 168, fire: true };
+  const foe = G.mode === "attack" ? G.robots.filter(r => r.y > 44).sort((a, b) => b.y - a.y)[0] : G.boss;
+  const dx = foe ? foe.x + (foe.vx || 0) * 12 - s.x : 96 - s.x;
+  return { left: dx < -4, right: dx > 4, fire: near(dx, 0, 9) };
+}
+
+function step(inp) {
+  G.t += DT;
+  if (G.demo) { if (inp.any) return toTitle(); inp = autopilot(); }
+  const drift = { takeoff: G.t > 3 ? 40 : 0, duel: 60, clear: 60 }[G.mode] || 0;
+  for (const s of G.stars) if ((s.y += drift * DT) > H) { s.y = 0; s.x = rnd(0, W) | 0; }
+  G.fx = G.fx.filter(f => (f.t += DT) < (f.spark ? .16 : f.big ? 1.4 : .75));
+  switch (G.mode) {
+    case "title":
+      if (G.t > (G.tuneAt ?? .1)) { G.tuneAt = Snd.ctx ? G.t + Snd.title() * RATE / 60 + 1 : G.t + .5; }
+      if (inp.one || inp.two) newGame(!!inp.two); else if (inp.fireTap || inp.enter) { Snd.hush(); go("select"); } else if (G.t > 24) newGame(false, true);
+      break;
+    case "select": if (inp.one || inp.two || inp.fireTap || inp.enter) newGame(!!inp.two); break;
+    case "alert": if (G.t > 5.4) beginAttack(); break;
+    case "attack": attack(inp); break;
+    case "takeoff": takeoff(); break;
+    case "duel": duel(inp); break;
+    case "clear": clear(inp); break;
+    case "over": if (G.t > 4) toTitle(); break;
+  }
+}
+
+// ----------------------------------------------------------------- drawing
+function drawFx(f) {
+  const x = Math.round(f.x), y = Math.round(f.y), len = f.spark ? .16 : .75, p = (f.t % .75) / len, n = f.spark ? 0 : Math.floor(p * 6);
+  const diamond = (r, fill, c) => { cx.fillStyle = C[c]; for (let i = -r; i <= r; i++) { const w = r - Math.abs(i); if (fill) cx.fillRect(x - w, y + i, w * 2 + 1, 1); else { cx.fillRect(x - w, y + i, 1, 1); cx.fillRect(x + w, y + i, 1, 1); } } };
+  if (f.spark) return diamond(4, true, f.colors[0]);
+  if (n < 3) { diamond([3, 6, 4][n], true, f.colors[n % 2]); if (n === 1) diamond(3, true, f.colors[0]); }
+  else if (n === 3) { diamond(7, false, f.colors[0]); diamond(5, false, f.colors[1]); }
+  else for (let i = 0; i < 26; i++) { const a = i * 2.4, r = (4 + i % 7) * (n === 4 ? .8 : 1.2); cx.fillStyle = C[f.colors[i % 2]]; cx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1); }
+}
+function drawBolt(x, y) {
+  cx.fillStyle = C.y; x = Math.round(x); y = Math.round(y); const f = G.t * 20 | 0;
+  for (let i = 0; i < 30; i++) { const k = (i + f) % 8, o = [0, 1, 0, -1, 0, 1, 2, 1][k]; cx.fillRect(x + o, y - i, 1, 1); if (k === 6) cx.fillRect(x + 3, y - i, 2, 1); if (k === 3) cx.fillRect(x - 3, y - i, 2, 1); }
+}
+function drawBase(slide) {
+  cx.fillStyle = C.s; cx.fillRect(0, 205 + slide, W, H);
+  G.silos.forEach((s, i) => { const x = siloX(i); put(S.dome[s.dome], x, 195 + slide); put(i === G.cursor && G.mode === "attack" ? S.baseOn : S.base, x, 211 + slide); });
+}
+function drawDefence() {
+  const f = G.t * 8 | 0;
+  G.shield.forEach((on, i) => { if (!on) return;
+    const group = i / 4 | 0, wavy = (group + (f >> 3)) % 3 === 0; cx.fillStyle = C[(group + (f >> 2)) % 2 ? "r" : "y"];
+    for (let k = 0; k < 8; k++) { const q = (k + f * 3) % 8; const o = wavy ? [0, -1, -2, -2, -1, 0, 1, 1][q] : [0, 0, -1, 0, -3, 2, 0, 0][q], h = !wavy && (q === 4 || q === 5) ? 3 : 1; cx.fillRect(36 + i * 8 + k, 142 + o, 1, h); } });
+  G.dishes.forEach((hp, i) => { if (!hp) return; const x = i ? 158 : 18; cx.fillStyle = [0, "#7a2bd0", C.c, C.o, C.y][hp];
+    for (let a = 0; a < 17; a++) for (let b = (a & 1); b < 16; b += 2) cx.fillRect(x + a, 139 + b, 1, 1);
+    const g = S.dish[(f >> 1) + i & 1]; cx.fillStyle = "#000"; cx.drawImage(g, x, 141); });
+}
+function drawShip(x, y, flame) {
+  put(S.ship, x, y); if (!flame) return;
+  for (let i = 0; i < 30; i++) { const d = Math.random(), w = 1 + d * 6; cx.fillStyle = d < .45 ? C.y : C.c; cx.fillRect(Math.round(x + rnd(-w, w)), Math.round(y + 9 + d * 11), 1, 1); }
+}
+function draw() {
+  const m = G.mode;
+  cx.fillStyle = m === "clear" && G.t < 1.1 ? "#1414b4" : "#000"; cx.fillRect(0, 0, W, H);
+  for (const s of G.stars) { cx.fillStyle = C[s.c]; cx.fillRect(s.x, s.y | 0, 1, 1); }
+  if (m !== "title" && m !== "select") text("SCORE " + (G.score ? "*" : " ") + String(G.score).padStart(6, "0") + "  " + (m === "alert" ? 8 : count()) + (G.pro ? " PRO" : " AMA"), 16, 12);
+  const tick = G.t * 4 | 0;
+  if (m === "title" || m === "select") {
+    logo("ASTRO", 28, 24, 88, 116); logo("WARS", 56, 32, 112, 148); centre("INVADER FROM SPACE", 94, "r");
+    if (m === "select") { centre("LEVEL SELECT", 124); centre("1:AMA  2:PRO", 138); centre("PUSH 1 OR 2 KEY", 172); }
+    else { centre("HIGH SCORE", 116); centre("PRO " + String(G.hi.pro).padStart(6, "0"), 130); centre("AMA " + String(G.hi.ama).padStart(6, "0"), 144); if (tick % 4) centre("PUSH SPACE KEY", 174); centre("HTML REMAKE", 196, "s"); }
+  }
+  if (m === "alert") { centre("STEP " + G.step, 112); if (tick % 2) centre("ALERT!", 128, "y"); }
+  if (m === "attack" || m === "over" && G.silos && !G.boss) {
+    put(S.mother[tick >> 1 & 1], G.mother.x, G.mother.y); drawDefence();
+    if (G.ship && G.ship.rise > 0) drawShip(G.ship.x, G.ship.y);
+    drawBase(0);
+    for (const r of G.robots) { put((r.side < 0 ? S.robotL : S.robotR)[tick & 1], r.x, r.y); if (r.charge > 0) { cx.fillStyle = C.y; const x = Math.round(r.x) - 5, y = Math.round(r.y); for (let a = 0; a < 10; a++) for (let b = a & 1; b < 14; b += 2) cx.fillRect(x + a, y + b, 1, 1); } }
+    for (const b of G.bolts) drawBolt(b.x, b.y);
+    if (G.ship && !(G.ship.rise > 0)) drawShip(G.ship.x, G.ship.y);
+  }
+  if (m === "takeoff") { put(S.mother[tick >> 1 & 1], G.mother.x, G.mother.y); for (const s of G.fleet) drawShip(s.x, s.y, G.t > 2.6); if (G.slide < 60) drawBase(G.slide); if (G.gave) centre("BONUS " + G.bonus, 112); }
+  if (m === "duel" || m === "clear" || m === "over") {
+    if (G.boss) put(S.mother[tick >> 1 & 1], G.boss.x, G.boss.y);
+    if (m !== "over" || G.boss) { for (const g of G.bugs) put(S.bug[g.dir], g.x, g.y); if (G.ship) drawShip(G.ship.x, G.ship.y, true); }
+    if (m === "clear" && G.gave) centre("BONUS " + G.bonus, 112);
+  }
+  if (G.shot) { cx.fillStyle = C.c; const x = Math.round(G.shot.x), y = Math.round(G.shot.y); for (let i = 0; i < 4; i++) { cx.fillRect(x - i, y + i, 1, 2); cx.fillRect(x + i, y + i, 1, 2); } }
+  G.fx.forEach(drawFx);
+  if (m === "over") centre("GAME END", 112);
+  if (G.demo && tick % 4) centre("PUSH SPACE KEY", 126, "r");
+  if (paused) centre("PAUSE", 112, "y");
+}
+
+// -------------------------------------------------------------- input, loop
+const held = {}, taps = {}; let paused = false;
+// The shelf only exists on the local server, which serves games under /play/.
+const onShelf = location.pathname.startsWith("/play/");
+document.getElementById("shelf").hidden = !onShelf;
+const KEYS = { ArrowLeft: "left", ArrowRight: "right", Space: "fire", KeyX: "fire", Enter: "enter", Digit1: "one", Numpad1: "one", Digit2: "two", Numpad2: "two" };
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === "Escape") { if (onShelf) location.href = "/"; return; }
+  if (e.code === "KeyM") Snd.mute();
+  if (e.code === "KeyP") { paused = !paused; if (Snd.ctx) paused ? Snd.ctx.suspend() : Snd.ctx.resume(); return; }
+  const k = KEYS[e.code]; if (!k || e.target.tagName === "A") return;
+  e.preventDefault(); if (!paused) Snd.start(); if (!e.repeat) taps[k] = true; held[k] = true;
+});
+addEventListener("keyup", e => { const k = KEYS[e.code]; if (k) held[k] = false; });
+addEventListener("blur", () => { for (const k in held) held[k] = false; if (!["title", "select"].includes(G.mode) && !G.demo) { paused = true; Snd.ctx?.suspend(); } });
+cv.addEventListener("pointerdown", () => { Snd.start(); cv.focus(); if (G.mode === "title") taps.fire = true; });
+
+function read() {
+  const inp = { left: held.left, right: held.right, fire: held.fire || taps.fire, fireTap: taps.fire, enter: taps.enter, one: taps.one, two: taps.two, any: Object.keys(taps).length > 0 };
+  for (const k in taps) delete taps[k]; return inp;
+}
+function fit() { const k = Math.max(1, Math.min(innerWidth / W, (innerHeight - 44) / H)), dpr = devicePixelRatio || 1, z = Math.max(1, Math.floor(k * dpr)) / dpr; cv.style.width = W * z + "px"; cv.style.height = H * z + "px"; }
+addEventListener("resize", fit); fit();
+let last = 0, debt = 0;
+function frame(now) {
+  debt = Math.min(debt + (now - last) / 1000 * RATE, 6); last = now;
+  while (debt >= 1) { debt--; if (!paused) step(read()); }
+  draw(); requestAnimationFrame(frame);
+}
+window.astro = { G, S, step, draw, autopilot, newGame, beginAttack, beginDuel, TUNE };
+if (!window.astroTest) requestAnimationFrame(t => { last = t; frame(t); });
+</script>
+</body>
+</html>
