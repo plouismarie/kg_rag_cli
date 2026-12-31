@@ -222,7 +222,8 @@ const count = () => G.mode === "attack" ? G.silos.filter(s => s.ship).length + (
 const sound = (name, ...a) => { return G.demo ? 0 : Snd[name](...a) || 0; };
 const go = (mode, extra) => { G.mode = mode; G.t = 0; Object.assign(G, extra); };
 const blast = (x, y, colors, big) => G.fx.push({ x, y, colors, t: 0, big });
-const spark = (x, y, color) => G.fx.push({ x, y, colors: [color, color], t: 0, spark: true });
+const spark = (x, y, color) => G.fx.push({ x, y, colors: [color, color], t: 0, spark: .16 });
+const fizz = (x, y) => G.fx.push({ x, y, colors: ["r", "c"], t: 0, spark: .22 }); // your shot meeting lightning
 
 function award(n) {
   G.score = Math.min(999999, G.score + n);
@@ -299,6 +300,11 @@ function attack(inp) {
     if (G.dishes[d] && r.y > 136 && r.y < 162 && near(r.x, d ? 166 : 26, 12)) { r.dead = true; blast(r.x, r.y, r.side < 0 ? ["c", "r"] : ["o", "g"]); breakDish(d); }
     if (G.ship && near(r.x, G.ship.x, 11) && near(r.y, G.ship.y, 13)) { r.dead = true; blast(r.x, r.y, ["o", "g"]); loseShip(); }
   }
+  // your shot against lightning: both are spent, no points. Lightning you miss keeps falling, even if its robot dies.
+  if (G.shot) {
+    const s = G.shot, b = G.bolts.find(b => b.stop === undefined && near(s.x, b.x, 5) && s.y < b.y - 3 && s.y > b.y - 30);
+    if (b) { b.stop = s.y; fizz(b.x, s.y); sound("zap"); G.shot = null; }
+  }
   // your shot: robots beside the mothership, and the mothership itself, only spark
   if (G.shot) {
     const s = G.shot, r = G.robots.find(r => !r.dead && near(r.x, s.x, 9) && near(r.y, s.y, 9));
@@ -318,6 +324,7 @@ function attack(inp) {
   for (const r of G.robots) if (r.charge > 0 && (r.charge -= DT) <= 0) { r.charge = 0; G.bolts.push({ x: Math.max(20, Math.min(172, r.x)), y: r.y + 8 }); sound("bolt"); }
   for (const b of G.bolts) {
     const old = b.y; b.y += TUNE.bolt * Math.min(1.7, hard()) * DT;
+    if (b.stop !== undefined) { b.dead = b.y - 30 > b.stop; continue; } // the rest falls into the burst, harmless
     const dish = near(b.x, 26, 9) ? 0 : near(b.x, 166, 9) ? 1 : -1, cell = Math.floor((b.x - 36) / 8);
     if (old < 142 && b.y >= 142) {
       if (dish >= 0 && G.dishes[dish]) { b.dead = true; if (--G.dishes[dish]) sound("zap"); else breakDish(dish); }
@@ -413,7 +420,7 @@ function step(inp) {
   if (G.demo) { if (inp.any) return toTitle(); inp = autopilot(); }
   const drift = { takeoff: G.t > 3 ? 40 : 0, duel: 60, clear: 60 }[G.mode] || 0;
   for (const s of G.stars) if ((s.y += drift * DT) > H) { s.y = 0; s.x = rnd(0, W) | 0; }
-  G.fx = G.fx.filter(f => (f.t += DT) < (f.spark ? .16 : f.big ? 1.4 : .75));
+  G.fx = G.fx.filter(f => (f.t += DT) < (f.spark ? f.spark : f.big ? 1.4 : .75));
   switch (G.mode) {
     case "title":
       Snd.music();
@@ -431,16 +438,17 @@ function step(inp) {
 
 // ----------------------------------------------------------------- drawing
 function drawFx(f) {
-  const x = Math.round(f.x), y = Math.round(f.y), len = f.spark ? .16 : .75, p = (f.t % .75) / len, n = f.spark ? 0 : Math.floor(p * 6);
+  const x = Math.round(f.x), y = Math.round(f.y), len = .75, p = (f.t % .75) / len, n = f.spark ? 0 : Math.floor(p * 6);
   const diamond = (r, fill, c) => { cx.fillStyle = C[c]; for (let i = -r; i <= r; i++) { const w = r - Math.abs(i); if (fill) cx.fillRect(x - w, y + i, w * 2 + 1, 1); else { cx.fillRect(x - w, y + i, 1, 1); cx.fillRect(x + w, y + i, 1, 1); } } };
+  if (f.spark && f.colors[0] !== f.colors[1]) { const r = f.t < .07 ? 3 : 6; diamond(r, true, f.colors[1]); return diamond(r - 2, true, f.colors[0]); }
   if (f.spark) return diamond(4, true, f.colors[0]);
   if (n < 3) { diamond([3, 6, 4][n], true, f.colors[n % 2]); if (n === 1) diamond(3, true, f.colors[0]); }
   else if (n === 3) { diamond(7, false, f.colors[0]); diamond(5, false, f.colors[1]); }
   else for (let i = 0; i < 26; i++) { const a = i * 2.4, r = (4 + i % 7) * (n === 4 ? .8 : 1.2); cx.fillStyle = C[f.colors[i % 2]]; cx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1); }
 }
-function drawBolt(x, y) {
+function drawBolt(x, y, stop = Infinity) {
   cx.fillStyle = C.y; x = Math.round(x); y = Math.round(y); const f = G.t * 20 | 0;
-  for (let i = 0; i < 30; i++) { const k = (i + f) % 8, o = [0, 1, 0, -1, 0, 1, 2, 1][k]; cx.fillRect(x + o, y - i, 1, 1); if (k === 6) cx.fillRect(x + 3, y - i, 2, 1); if (k === 3) cx.fillRect(x - 3, y - i, 2, 1); }
+  for (let i = Math.max(0, Math.ceil(y - stop)); i < 30; i++) { const k = (i + f) % 8, o = [0, 1, 0, -1, 0, 1, 2, 1][k]; cx.fillRect(x + o, y - i, 1, 1); if (k === 6) cx.fillRect(x + 3, y - i, 2, 1); if (k === 3) cx.fillRect(x - 3, y - i, 2, 1); }
 }
 function drawBase(slide) {
   cx.fillStyle = C.s; cx.fillRect(0, 205 + slide, W, H);
@@ -476,7 +484,7 @@ function draw() {
     if (G.ship && G.ship.rise > 0) drawShip(G.ship.x, G.ship.y);
     drawBase(0);
     for (const r of G.robots) { put((r.side < 0 ? S.robotL : S.robotR)[tick & 1], r.x, r.y); if (r.charge > 0) { cx.fillStyle = C.y; const x = Math.round(r.x) - 5, y = Math.round(r.y); for (let a = 0; a < 10; a++) for (let b = a & 1; b < 14; b += 2) cx.fillRect(x + a, y + b, 1, 1); } }
-    for (const b of G.bolts) drawBolt(b.x, b.y);
+    for (const b of G.bolts) drawBolt(b.x, b.y, b.stop);
     if (G.ship && !(G.ship.rise > 0)) drawShip(G.ship.x, G.ship.y);
   }
   if (m === "takeoff") { put(S.mother[tick >> 1 & 1], G.mother.x, G.mother.y); for (const s of G.fleet) drawShip(s.x, s.y, G.t > 2.6); if (G.slide < 60) drawBase(G.slide); if (G.gave) centre("BONUS " + G.bonus, 112); }
